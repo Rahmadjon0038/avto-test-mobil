@@ -14,6 +14,7 @@ import '../core/app_constants.dart';
 import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache_store.dart';
+import 'sheet_insets.dart';
 
 class QuestionAudioAdminContext {
   const QuestionAudioAdminContext({
@@ -289,7 +290,7 @@ Future<void> showQuestionTextExplanationSheet({
                 removeBottom: true,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+                  padding: EdgeInsets.fromLTRB(18, 8, 18, sheetBottomInset(dialogContext)),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.vertical(
@@ -428,7 +429,7 @@ Future<void> showTestLockedRestartSheet({
         removeBottom: true,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+          padding: EdgeInsets.fromLTRB(18, 14, 18, sheetBottomInset(sheetContext)),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -842,7 +843,7 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
       context: context,
       removeBottom: true,
       child: Container(
-        padding: const EdgeInsets.only(bottom: 30),
+        padding: EdgeInsets.only(bottom: sheetBottomInset(context)),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),

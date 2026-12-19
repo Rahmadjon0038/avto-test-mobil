@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../l10n/app_strings.dart';
 import 'celebration.dart';
+import 'sheet_insets.dart';
 
 enum ResultCelebration { ticket, exam }
 
@@ -26,7 +27,7 @@ Future<void> showQuestionResultModal({
   final sheet = showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    useSafeArea: false,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (modalContext) {
       return MediaQuery.removePadding(
@@ -34,7 +35,7 @@ Future<void> showQuestionResultModal({
         removeBottom: true,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+          padding: EdgeInsets.fromLTRB(18, 14, 18, sheetBottomInset(modalContext)),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
+import '../widgets/sheet_insets.dart';
 
 const _lsBackground = Color(0xFFF7F9FF);
 const _lsSurface = Color(0xFFFFFFFF);
@@ -27,7 +28,7 @@ class LanguageSelectionPage extends StatelessWidget {
         16,
         compact ? 12 : 18,
         16,
-        compact ? 16 : 18,
+        compact ? sheetBottomInset(context) : 18,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -121,7 +122,7 @@ class LanguageSelectionPage extends StatelessWidget {
                   ],
                 ),
               ),
-              Flexible(child: content),
+              Flexible(child: SingleChildScrollView(child: content)),
             ],
           ),
         ),

@@ -5,6 +5,7 @@ import '../core/app_colors.dart';
 import '../l10n/app_strings.dart';
 import '../widgets/ui_scale.dart';
 import 'app_prefs.dart';
+import '../widgets/sheet_insets.dart';
 
 class QuestionPageSettings {
   const QuestionPageSettings({
@@ -52,7 +53,7 @@ Future<void> showQuestionPageSettingsSheet({
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    useSafeArea: false,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
       final strings = AppStrings.of(sheetContext);
@@ -65,7 +66,7 @@ Future<void> showQuestionPageSettingsSheet({
         removeBottom: true,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+          padding: EdgeInsets.fromLTRB(18, 14, 18, sheetBottomInset(sheetContext)),
           decoration: BoxDecoration(
             color: isDark ? AppColors.surface : AppColors.surface,
             borderRadius: const BorderRadius.vertical(

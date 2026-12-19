@@ -25,6 +25,7 @@ import 'theory/fines_page.dart';
 import 'theory/road_signs_page.dart';
 import 'theory/rules_page.dart';
 import 'theory/theory_common.dart';
+import '../widgets/sheet_insets.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -468,6 +469,7 @@ class HomeScreen extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) {
         bool actionLoading = false;
         bool nameSaving = false;
@@ -503,6 +505,7 @@ class HomeScreen extends StatelessWidget {
           return result ?? false;
         }
 
+        final bottomInset = sheetBottomInset(sheetContext);
         return MediaQuery.removePadding(
           context: sheetContext,
           removeBottom: true,
@@ -578,7 +581,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+                padding: EdgeInsets.fromLTRB(18, 14, 18, bottomInset),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: const BorderRadius.vertical(
@@ -592,7 +595,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Column(
+                child: SingleChildScrollView(
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -797,6 +801,7 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
                 ),
+                ),
               );
             },
           ),
@@ -814,7 +819,7 @@ class HomeScreen extends StatelessWidget {
       builder: (sheetContext) {
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+          padding: EdgeInsets.fromLTRB(18, 14, 18, sheetBottomInset(sheetContext)),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),

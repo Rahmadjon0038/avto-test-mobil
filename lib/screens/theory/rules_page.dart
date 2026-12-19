@@ -411,7 +411,7 @@ class _RuleReaderPageState extends State<_RuleReaderPage> {
                 ),
                 Expanded(
                   child: ListView(
-                    padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(context).bottom),
+                    padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
                     children: [
                       for (final item in ordered)
                         _resultTile(item, () {

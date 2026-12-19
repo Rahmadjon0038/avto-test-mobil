@@ -16,6 +16,7 @@ import '../widgets/question_swipe_detector.dart';
 import '../services/question_page_settings_store.dart';
 import '../widgets/test_metrics.dart';
 import '../widgets/two_step_confirm.dart';
+import '../widgets/sheet_insets.dart';
 
 class ExamPage extends StatefulWidget {
   const ExamPage({super.key, required this.session, this.onSessionUpdated});
@@ -399,7 +400,7 @@ class _ExamPageState extends State<ExamPage> {
           removeBottom: true,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+            padding: EdgeInsets.fromLTRB(18, 14, 18, sheetBottomInset(sheetContext)),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
