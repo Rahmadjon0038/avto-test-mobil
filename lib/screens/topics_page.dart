@@ -9,6 +9,7 @@ import '../models/topic_summary.dart';
 import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../utils/friendly_error_message.dart';
+import '../utils/async_pool.dart';
 import 'topic_test_page.dart';
 
 class TopicsPage extends StatefulWidget {
@@ -85,16 +86,14 @@ class _TopicsPageState extends State<TopicsPage> {
     if (_progressHydrationQueued) return;
     _progressHydrationQueued = true;
 
-    final results = await Future.wait(
-      topics.map((topic) async {
-        try {
-          final progress = await _loadTopicProgress(topic.id);
-          return MapEntry<String, TopicProgressSummary?>(topic.id, progress);
-        } catch (_) {
-          return MapEntry<String, TopicProgressSummary?>(topic.id, null);
-        }
-      }),
-    );
+    final results = await mapConcurrent(topics, (topic) async {
+      try {
+        final progress = await _loadTopicProgress(topic.id);
+        return MapEntry<String, TopicProgressSummary?>(topic.id, progress);
+      } catch (_) {
+        return MapEntry<String, TopicProgressSummary?>(topic.id, null);
+      }
+    }, maxConcurrent: 4);
 
     if (!mounted) return;
     setState(() {

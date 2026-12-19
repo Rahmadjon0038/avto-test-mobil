@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,9 +45,14 @@ class TelegramLoginConfig {
   bool get showCodeForm => codeEnabled && !botEnabled;
   bool get any => showCodeForm || telegramButton;
 
-  Map<String, dynamic> toJson() => {'codeEnabled': codeEnabled, 'loginEnabled': loginEnabled, 'botEnabled': botEnabled};
+  Map<String, dynamic> toJson() => {
+    'codeEnabled': codeEnabled,
+    'loginEnabled': loginEnabled,
+    'botEnabled': botEnabled,
+  };
 
-  factory TelegramLoginConfig.fromJson(Map<String, dynamic> json) => TelegramLoginConfig(
+  factory TelegramLoginConfig.fromJson(Map<String, dynamic> json) =>
+      TelegramLoginConfig(
         codeEnabled: json['codeEnabled'] == true,
         loginEnabled: json['loginEnabled'] == true,
         botEnabled: json['botEnabled'] == true,
@@ -54,7 +60,11 @@ class TelegramLoginConfig {
 }
 
 class TelegramLoginStart {
-  const TelegramLoginStart({required this.state, required this.authUrl, this.viaBot = false});
+  const TelegramLoginStart({
+    required this.state,
+    required this.authUrl,
+    this.viaBot = false,
+  });
 
   final String state;
   final String authUrl;
@@ -62,6 +72,10 @@ class TelegramLoginStart {
 }
 
 class ApiClient {
+  static const Duration _readTimeout = Duration(seconds: 12);
+  static final Map<String, Future<List<Map<String, dynamic>>>>
+  _contentRequests = {};
+
   static String _langParam() {
     final code = AppLanguageStore.currentCode;
     return code.isEmpty ? AppLanguageStore.uzLatn : code;
@@ -93,6 +107,46 @@ class ApiClient {
     T Function(Map<String, dynamic>) factory,
   ) {
     return value.map(factory).toList();
+  }
+
+  /// Kontent uchun stale-while-revalidate: disk/xotira cache bo'lsa sahifa darhol
+  /// ochiladi, yangi nusxa esa fonda olinib keyingi kirish uchun saqlanadi.
+  static Future<List<Map<String, dynamic>>> _cachedContent({
+    required String kind,
+    required String id,
+    required String lang,
+    required Future<List<Map<String, dynamic>>> Function() loadRemote,
+  }) async {
+    final cached = await OfflineCacheStore.loadQuestions(
+      kind: kind,
+      id: id,
+      lang: lang,
+    );
+    final requestKey = '$kind|$id|$lang';
+
+    Future<List<Map<String, dynamic>>> refresh() {
+      final running = _contentRequests[requestKey];
+      if (running != null) return running;
+      final request = loadRemote()
+          .then((items) async {
+            await OfflineCacheStore.saveQuestions(
+              kind: kind,
+              id: id,
+              lang: lang,
+              questions: items,
+            );
+            return items;
+          })
+          .whenComplete(() => _contentRequests.remove(requestKey));
+      _contentRequests[requestKey] = request;
+      return request;
+    }
+
+    if (cached != null) {
+      unawaited(refresh().catchError((_) => cached));
+      return cached;
+    }
+    return refresh();
   }
 
   static String? _extractRefreshToken(http.Response response) {
@@ -131,7 +185,10 @@ class ApiClient {
 
   // --- Telegram orqali kirish ---------------------------------------------------------------
 
-  static Map<String, dynamic> _telegramBody(http.Response response, String fallbackError) {
+  static Map<String, dynamic> _telegramBody(
+    http.Response response,
+    String fallbackError,
+  ) {
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(
@@ -142,7 +199,10 @@ class ApiClient {
     return body;
   }
 
-  static AuthSession _sessionFromAuthResponse(http.Response response, Map<String, dynamic> body) {
+  static AuthSession _sessionFromAuthResponse(
+    http.Response response,
+    Map<String, dynamic> body,
+  ) {
     final accessToken = body['accessToken']?.toString();
     final user = body['user'];
     if (accessToken == null || accessToken.isEmpty || user is! Map) {
@@ -197,24 +257,31 @@ class ApiClient {
   }
 
   /// "Telegram orqali kirish": Telegram OIDC havolasi va natijani so'rash uchun `state`.
-  static Future<TelegramLoginStart> telegramStartLogin({bool viaBot = false}) async {
+  static Future<TelegramLoginStart> telegramStartLogin({
+    bool viaBot = false,
+  }) async {
     final response = await http.post(
-      Uri.parse('$apiBaseUrl/api/auth/telegram/${viaBot ? 'bot' : 'oidc'}/start'),
+      Uri.parse(
+        '$apiBaseUrl/api/auth/telegram/${viaBot ? 'bot' : 'oidc'}/start',
+      ),
       headers: _jsonHeaders(),
       body: '{}',
     );
     final body = _telegramBody(response, 'Telegram orqali kirish boshlanmadi');
     final state = body['state']?.toString() ?? '';
     final authUrl = body['authUrl']?.toString() ?? '';
-    if (state.isEmpty || authUrl.isEmpty) throw Exception('Noto‘g‘ri javob keldi');
+    if (state.isEmpty || authUrl.isEmpty) {
+      throw Exception('Noto‘g‘ri javob keldi');
+    }
     return TelegramLoginStart(state: state, authUrl: authUrl, viaBot: viaBot);
   }
 
   /// Tasdiqlanmagan bo'lsa null; tasdiqlangan bo'lsa sessiya; eskirgan/bekor qilingan bo'lsa ApiException(410).
   static Future<AuthSession?> telegramLoginStatus(String state) async {
     final response = await http.get(
-      Uri.parse('$apiBaseUrl/api/auth/telegram/oidc/status')
-          .replace(queryParameters: {'state': state}),
+      Uri.parse(
+        '$apiBaseUrl/api/auth/telegram/oidc/status',
+      ).replace(queryParameters: {'state': state}),
       headers: _jsonHeaders(),
     );
     final body = _telegramBody(response, 'Tekshirib bo‘lmadi');
@@ -287,10 +354,12 @@ class ApiClient {
   }
 
   static Future<AuthSession> refresh(String refreshToken) async {
-    final response = await http.post(
-      Uri.parse('$apiBaseUrl/api/auth/refresh'),
-      headers: {'Cookie': 'refresh_token=$refreshToken'},
-    );
+    final response = await http
+        .post(
+          Uri.parse('$apiBaseUrl/api/auth/refresh'),
+          headers: {'Cookie': 'refresh_token=$refreshToken'},
+        )
+        .timeout(const Duration(seconds: 12));
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(
@@ -310,13 +379,18 @@ class ApiClient {
   }
 
   static Future<AuthSession> me(String accessToken) async {
-    final response = await http.get(
-      Uri.parse('$apiBaseUrl/api/auth/me'),
-      headers: _jsonHeaders(accessToken: accessToken),
-    );
+    final response = await http
+        .get(
+          Uri.parse('$apiBaseUrl/api/auth/me'),
+          headers: _jsonHeaders(accessToken: accessToken),
+        )
+        .timeout(_readTimeout);
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
-      throw Exception(body['error']?.toString() ?? 'Profil topilmadi');
+      throw ApiException(
+        response.statusCode,
+        body['error']?.toString() ?? 'Profil topilmadi',
+      );
     }
     final user = body['user'];
     if (user is! Map) throw Exception('Noto‘g‘ri profil javobi');
@@ -346,118 +420,93 @@ class ApiClient {
 
   static Future<List<TopicSummary>> topics(String accessToken) async {
     final lang = _langParam();
-    try {
-      final response = await http.get(
-        _uri('/api/topics'),
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
-      final body = _decodeBody(response);
-      if (response.statusCode >= 400) {
-        throw ApiException(
-          response.statusCode,
-          body['error']?.toString() ?? 'Mavzular yuklanmadi',
-        );
-      }
-      final rawTopics = _mapsFromJsonList(body['topics']);
-      if (rawTopics.isNotEmpty) {
-        await OfflineCacheStore.saveQuestions(
-          kind: 'topics',
-          id: 'list',
-          lang: lang,
-          questions: rawTopics,
-        );
-      }
-      return _mapModels(rawTopics, TopicSummary.fromJson);
-    } on SocketException {
-      final cached = await OfflineCacheStore.loadQuestions(
-        kind: 'topics',
-        id: 'list',
-        lang: lang,
-      );
-      if (cached != null) return _mapModels(cached, TopicSummary.fromJson);
-      rethrow;
-    }
+    final rawTopics = await _cachedContent(
+      kind: 'topics',
+      id: 'list',
+      lang: lang,
+      loadRemote: () async {
+        final response = await http
+            .get(
+              _uri('/api/topics'),
+              headers: _jsonHeaders(accessToken: accessToken),
+            )
+            .timeout(_readTimeout);
+        final body = _decodeBody(response);
+        if (response.statusCode >= 400) {
+          throw ApiException(
+            response.statusCode,
+            body['error']?.toString() ?? 'Mavzular yuklanmadi',
+          );
+        }
+        return _mapsFromJsonList(body['topics']);
+      },
+    );
+    return _mapModels(rawTopics, TopicSummary.fromJson);
   }
 
   static Future<List<TicketSummary>> tickets(String accessToken) async {
     final lang = _langParam();
-    try {
-      final response = await http.get(
-        _uri('/api/tickets'),
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
-      final body = _decodeBody(response);
-      if (response.statusCode >= 400) {
-        throw ApiException(
-          response.statusCode,
-          body['error']?.toString() ?? 'Biletlar yuklanmadi',
-        );
-      }
-      final rawTickets = _mapsFromJsonList(body['tickets']);
-      if (rawTickets.isNotEmpty) {
-        await OfflineCacheStore.saveQuestions(
-          kind: 'tickets',
-          id: 'list',
-          lang: lang,
-          questions: rawTickets,
-        );
-      }
-      return _mapModels(rawTickets, TicketSummary.fromJson);
-    } on SocketException {
-      final cached = await OfflineCacheStore.loadQuestions(
-        kind: 'tickets',
-        id: 'list',
-        lang: lang,
-      );
-      if (cached != null) return _mapModels(cached, TicketSummary.fromJson);
-      rethrow;
-    }
+    final rawTickets = await _cachedContent(
+      kind: 'tickets',
+      id: 'list',
+      lang: lang,
+      loadRemote: () async {
+        final response = await http
+            .get(
+              _uri('/api/tickets'),
+              headers: _jsonHeaders(accessToken: accessToken),
+            )
+            .timeout(_readTimeout);
+        final body = _decodeBody(response);
+        if (response.statusCode >= 400) {
+          throw ApiException(
+            response.statusCode,
+            body['error']?.toString() ?? 'Biletlar yuklanmadi',
+          );
+        }
+        return _mapsFromJsonList(body['tickets']);
+      },
+    );
+    return _mapModels(rawTickets, TicketSummary.fromJson);
   }
 
   static Future<List<TicketSummary>> customTests(String accessToken) async {
     final lang = _langParam();
-    try {
-      final response = await http.get(
-        // compact=1: 62 ta emas, 12 ta tugma (20…1000 ta); har bir kartaga progress so'rovi ham shunga kamayadi.
-        Uri.parse('$apiBaseUrl/api/custom-tests?compact=1'),
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
-      final body = _decodeBody(response);
-      if (response.statusCode >= 400) {
-        throw ApiException(
-          response.statusCode,
-          body['error']?.toString() ?? 'Sozlamali testlar yuklanmadi',
-        );
-      }
-      final rawTests = _mapsFromJsonList(body['customTests']);
-      if (rawTests.isNotEmpty) {
-        await OfflineCacheStore.saveQuestions(
-          kind: 'custom-tests',
-          id: 'list',
-          lang: lang,
-          questions: rawTests,
-        );
-      }
-      return _mapModels(rawTests, TicketSummary.fromJson);
-    } on SocketException {
-      final cached = await OfflineCacheStore.loadQuestions(
-        kind: 'custom-tests',
-        id: 'list',
-        lang: lang,
-      );
-      if (cached != null) return _mapModels(cached, TicketSummary.fromJson);
-      rethrow;
-    }
+    final rawTests = await _cachedContent(
+      kind: 'custom-tests',
+      id: 'list',
+      lang: lang,
+      loadRemote: () async {
+        final response = await http
+            .get(
+              // compact=1: 62 ta emas, 12 ta tugma (20…1000 ta); har bir kartaga progress so'rovi ham shunga kamayadi.
+              Uri.parse('$apiBaseUrl/api/custom-tests?compact=1'),
+              headers: _jsonHeaders(accessToken: accessToken),
+            )
+            .timeout(_readTimeout);
+        final body = _decodeBody(response);
+        if (response.statusCode >= 400) {
+          throw ApiException(
+            response.statusCode,
+            body['error']?.toString() ?? 'Sozlamali testlar yuklanmadi',
+          );
+        }
+        return _mapsFromJsonList(body['customTests']);
+      },
+    );
+    return _mapModels(rawTests, TicketSummary.fromJson);
   }
 
   static Future<CustomTestProgressSummary?> customTestProgress({
     required String accessToken,
     required String testId,
   }) async {
-    final response = await http.get(
-      Uri.parse('$apiBaseUrl/api/custom-test-progress/$testId'),
-      headers: _jsonHeaders(accessToken: accessToken),
-    );
+    final response = await http
+        .get(
+          Uri.parse('$apiBaseUrl/api/custom-test-progress/$testId'),
+          headers: _jsonHeaders(accessToken: accessToken),
+        )
+        .timeout(_readTimeout);
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(
@@ -473,30 +522,35 @@ class ApiClient {
   }
 
   static Future<List<VideoLesson>> videos(String accessToken) async {
-    try {
-      final response = await http.get(
-        _uri('/api/video-lessons'),
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
-      final body = _decodeBody(response);
-      if (response.statusCode >= 400) {
-        throw ApiException(
-          response.statusCode,
-          body['error']?.toString() ?? 'Video darslar yuklanmadi',
-        );
-      }
-      final rawVideos = _mapsFromJsonList(body['videos']);
-      return _mapModels(rawVideos, VideoLesson.fromJson);
-    } on SocketException {
-      throw ApiException(
-        503,
-        'Video darslar uchun internet kerak. Ushbu bo‘lim oflayn ishlamaydi.',
-      );
-    }
+    final lang = _langParam();
+    final rawVideos = await _cachedContent(
+      kind: 'videos',
+      id: 'list',
+      lang: lang,
+      loadRemote: () async {
+        final response = await http
+            .get(
+              _uri('/api/video-lessons'),
+              headers: _jsonHeaders(accessToken: accessToken),
+            )
+            .timeout(_readTimeout);
+        final body = _decodeBody(response);
+        if (response.statusCode >= 400) {
+          throw ApiException(
+            response.statusCode,
+            body['error']?.toString() ?? 'Video darslar yuklanmadi',
+          );
+        }
+        return _mapsFromJsonList(body['videos']);
+      },
+    );
+    return _mapModels(rawVideos, VideoLesson.fromJson);
   }
 
   static Future<AppBootstrapConfig> appConfig() async {
-    final response = await http.get(_uri('/api/public/app-config'));
+    final response = await http
+        .get(_uri('/api/public/app-config'))
+        .timeout(const Duration(seconds: 8));
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(
@@ -512,7 +566,9 @@ class ApiClient {
   }
 
   static Future<OfflineManifest> offlineManifest() async {
-    final response = await http.get(_uri('/api/public/offline-manifest'));
+    final response = await http
+        .get(_uri('/api/public/offline-manifest'))
+        .timeout(const Duration(seconds: 10));
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(
@@ -612,10 +668,12 @@ class ApiClient {
     required String videoId,
   }) async {
     try {
-      final response = await http.get(
-        _uri('/api/video-lessons/$videoId/playback'),
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
+      final response = await http
+          .get(
+            _uri('/api/video-lessons/$videoId/playback'),
+            headers: _jsonHeaders(accessToken: accessToken),
+          )
+          .timeout(_readTimeout);
       final body = _decodeBody(response);
       if (response.statusCode >= 400) {
         throw ApiException(
@@ -628,10 +686,15 @@ class ApiClient {
         throw ApiException(500, 'Playback URL topilmadi');
       }
       return playbackUrl;
-    } on SocketException {
+    } on SocketException catch (_) {
       throw ApiException(
         503,
         'Video darslar uchun internet kerak. Ushbu bo‘lim oflayn ishlamaydi.',
+      );
+    } on TimeoutException catch (_) {
+      throw ApiException(
+        503,
+        'Internet juda sekin. Video yuklashni qayta urinib ko‘ring.',
       );
     }
   }
@@ -647,10 +710,9 @@ class ApiClient {
   }
 
   static Future<Map<String, dynamic>?> exam(String accessToken) async {
-    final response = await http.get(
-      _uri('/api/exam'),
-      headers: _jsonHeaders(accessToken: accessToken),
-    );
+    final response = await http
+        .get(_uri('/api/exam'), headers: _jsonHeaders(accessToken: accessToken))
+        .timeout(_readTimeout);
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(
@@ -745,10 +807,9 @@ class ApiClient {
     final cacheId =
         '$offset|$limit|$search|$filter|${shuffle ? 1 : 0}|${seed ?? ''}';
     try {
-      final response = await http.get(
-        uri,
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
+      final response = await http
+          .get(uri, headers: _jsonHeaders(accessToken: accessToken))
+          .timeout(_readTimeout);
       final body = _decodeBody(response);
       if (response.statusCode >= 400) {
         throw ApiException(
@@ -766,7 +827,8 @@ class ApiClient {
         );
       }
       return body;
-    } on SocketException {
+    } catch (error) {
+      if (error is! SocketException && error is! TimeoutException) rethrow;
       final cached = await OfflineCacheStore.loadQuestions(
         kind: 'answers',
         id: cacheId,
@@ -786,10 +848,12 @@ class ApiClient {
   }
 
   static Future<List<MistakeQuestion>> mistakes(String accessToken) async {
-    final response = await http.get(
-      _uri('/api/mistakes'),
-      headers: _jsonHeaders(accessToken: accessToken),
-    );
+    final response = await http
+        .get(
+          _uri('/api/mistakes'),
+          headers: _jsonHeaders(accessToken: accessToken),
+        )
+        .timeout(_readTimeout);
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(
@@ -875,41 +939,32 @@ class ApiClient {
     required String ticketId,
   }) async {
     final lang = _langParam();
-    try {
-      final response = await http.get(
-        _uri('/api/tickets/$ticketId'),
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
-      final body = _decodeBody(response);
-      if (response.statusCode >= 400) {
-        throw ApiException(
-          response.statusCode,
-          body['error']?.toString() ?? 'Bilet yuklanmadi',
-        );
-      }
-      final ticket = body['ticket'];
-      if (ticket is! Map) {
-        throw Exception('Noto‘g‘ri bilet javobi');
-      }
-      final questions = _mapsFromJsonList(ticket['questions']);
-      if (questions.isNotEmpty) {
-        await OfflineCacheStore.saveQuestions(
-          kind: 'ticket',
-          id: ticketId,
-          lang: lang,
-          questions: questions,
-        );
-      }
-      return _mapModels(questions, TopicQuestion.fromJson);
-    } on SocketException {
-      final cached = await OfflineCacheStore.loadQuestions(
-        kind: 'ticket',
-        id: ticketId,
-        lang: lang,
-      );
-      if (cached != null) return _mapModels(cached, TopicQuestion.fromJson);
-      rethrow;
-    }
+    final questions = await _cachedContent(
+      kind: 'ticket',
+      id: ticketId,
+      lang: lang,
+      loadRemote: () async {
+        final response = await http
+            .get(
+              _uri('/api/tickets/$ticketId'),
+              headers: _jsonHeaders(accessToken: accessToken),
+            )
+            .timeout(_readTimeout);
+        final body = _decodeBody(response);
+        if (response.statusCode >= 400) {
+          throw ApiException(
+            response.statusCode,
+            body['error']?.toString() ?? 'Bilet yuklanmadi',
+          );
+        }
+        final ticket = body['ticket'];
+        if (ticket is! Map) {
+          throw Exception('Noto‘g‘ri bilet javobi');
+        }
+        return _mapsFromJsonList(ticket['questions']);
+      },
+    );
+    return _mapModels(questions, TopicQuestion.fromJson);
   }
 
   static Future<List<TopicQuestion>> customTestQuestions({
@@ -918,49 +973,42 @@ class ApiClient {
     int? seed,
   }) async {
     final lang = _langParam();
-    try {
-      final response = await http.get(
-        _uri(
-          '/api/custom-tests/$testId',
-          queryParameters: {if (seed != null) 'seed': '$seed'},
-        ),
-        headers: _jsonHeaders(accessToken: accessToken),
-      );
-      final body = _decodeBody(response);
-      if (response.statusCode >= 400) {
-        throw ApiException(
-          response.statusCode,
-          body['error']?.toString() ?? 'Sozlamali test yuklanmadi',
-        );
-      }
-      final customTest = body['customTest'];
-      if (customTest is! Map) {
-        throw Exception('Noto‘g‘ri sozlamali test javobi');
-      }
-      final questions = _mapsFromJsonList(customTest['questions']);
-      if (questions.isNotEmpty) {
-        await OfflineCacheStore.saveQuestions(
-          kind: 'custom-test',
-          id: testId,
-          lang: lang,
-          questions: questions,
-        );
-      }
-      return _mapModels(questions, TopicQuestion.fromJson);
-    } on SocketException {
-      final cached = await OfflineCacheStore.loadQuestions(
-        kind: 'custom-test',
-        id: testId,
-        lang: lang,
-      );
-      if (cached != null) return _mapModels(cached, TopicQuestion.fromJson);
-      rethrow;
-    }
+    final cacheId = seed == null ? testId : '$testId|seed:$seed';
+    final questions = await _cachedContent(
+      kind: 'custom-test',
+      id: cacheId,
+      lang: lang,
+      loadRemote: () async {
+        final response = await http
+            .get(
+              _uri(
+                '/api/custom-tests/$testId',
+                queryParameters: {if (seed != null) 'seed': '$seed'},
+              ),
+              headers: _jsonHeaders(accessToken: accessToken),
+            )
+            .timeout(_readTimeout);
+        final body = _decodeBody(response);
+        if (response.statusCode >= 400) {
+          throw ApiException(
+            response.statusCode,
+            body['error']?.toString() ?? 'Sozlamali test yuklanmadi',
+          );
+        }
+        final customTest = body['customTest'];
+        if (customTest is! Map) {
+          throw Exception('Noto‘g‘ri sozlamali test javobi');
+        }
+        return _mapsFromJsonList(customTest['questions']);
+      },
+    );
+    return _mapModels(questions, TopicQuestion.fromJson);
   }
 
   static Future<List<TopicQuestion>> topicQuestions({
     required String accessToken,
     required String topicId,
+    bool preferCache = true,
   }) async {
     final paths = <String>[
       '/api/topics/$topicId/questions',
@@ -970,12 +1018,28 @@ class ApiClient {
 
     Object? lastErrorBody;
     final lang = _langParam();
+    if (preferCache) {
+      final cached = await OfflineCacheStore.loadQuestions(
+        kind: 'topic',
+        id: topicId,
+        lang: lang,
+      );
+      if (cached != null) {
+        unawaited(
+          topicQuestions(
+            accessToken: accessToken,
+            topicId: topicId,
+            preferCache: false,
+          ).catchError((_) => _mapModels(cached, TopicQuestion.fromJson)),
+        );
+        return _mapModels(cached, TopicQuestion.fromJson);
+      }
+    }
     for (final path in paths) {
       try {
-        final response = await http.get(
-          _uri(path),
-          headers: _jsonHeaders(accessToken: accessToken),
-        );
+        final response = await http
+            .get(_uri(path), headers: _jsonHeaders(accessToken: accessToken))
+            .timeout(_readTimeout);
         final body = _decodeBody(response);
         if (response.statusCode == 404) {
           lastErrorBody = body;
@@ -998,7 +1062,8 @@ class ApiClient {
           );
           return _mapModels(questions, TopicQuestion.fromJson);
         }
-      } on SocketException {
+      } catch (error) {
+        if (error is! SocketException && error is! TimeoutException) rethrow;
         final cached = await OfflineCacheStore.loadQuestions(
           kind: 'topic',
           id: topicId,
@@ -1040,10 +1105,12 @@ class ApiClient {
     required String accessToken,
     required String topicId,
   }) async {
-    final response = await http.get(
-      _uri('/api/topic-progress/$topicId'),
-      headers: _jsonHeaders(accessToken: accessToken),
-    );
+    final response = await http
+        .get(
+          _uri('/api/topic-progress/$topicId'),
+          headers: _jsonHeaders(accessToken: accessToken),
+        )
+        .timeout(_readTimeout);
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
       throw ApiException(

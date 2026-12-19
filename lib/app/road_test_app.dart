@@ -31,7 +31,7 @@ class TopshirdiApp extends StatefulWidget {
 
 class _TopshirdiAppState extends State<TopshirdiApp>
     with WidgetsBindingObserver {
-  static const Duration _bootstrapRefreshInterval = Duration(seconds: 45);
+  static const Duration _bootstrapRefreshInterval = Duration(minutes: 5);
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   AuthSession? _session;
   bool _loading = true;
@@ -80,48 +80,65 @@ class _TopshirdiAppState extends State<TopshirdiApp>
   }
 
   Future<void> _initializeApp() async {
-    final storedTheme = await ThemeModeStore.load();
-    final storedLanguage = await AppLanguageStore.load();
+    final results = await Future.wait<dynamic>([
+      ThemeModeStore.load(),
+      AppLanguageStore.load(),
+      BootstrapStore.loadAppConfig(),
+      BootstrapStore.loadOfflineManifest(),
+      _readPackageInfo(),
+    ]);
+    final storedTheme = results[0] as ThemeMode;
+    final storedLanguage = results[1] as String;
+    final cachedConfig = results[2] as AppBootstrapConfig?;
+    final cachedManifest = results[3] as OfflineManifest?;
+    _packageInfo = results[4] as PackageInfo?;
     AppColors.setDarkMode(storedTheme == ThemeMode.dark);
+    OfflineCacheStore.setAppConfig(cachedConfig);
+    OfflineCacheStore.setOfflineManifest(cachedManifest);
     if (!mounted) return;
     setState(() {
       _themeMode = storedTheme;
       _languageCode = storedLanguage;
       _offline = false;
+      _appConfig = cachedConfig;
     });
 
-    await _loadPackageInfo();
-    await _restoreSession();
-    await _refreshBootstrapData(showPromptIfNeeded: true);
-    _startBootstrapRefreshTimer();
+    await _restoreStoredSession();
     if (!mounted) return;
     setState(() => _loading = false);
+    _startBootstrapRefreshTimer();
+    unawaited(_validateStoredSession());
+    unawaited(_refreshBootstrapData(showPromptIfNeeded: true));
   }
 
-  Future<void> _loadPackageInfo() async {
+  Future<PackageInfo?> _readPackageInfo() async {
     try {
-      _packageInfo = await PackageInfo.fromPlatform();
+      return await PackageInfo.fromPlatform();
     } catch (_) {
-      _packageInfo = null;
+      return null;
     }
   }
 
-  Future<void> _restoreSession() async {
+  Future<void> _restoreStoredSession() async {
     final prefs = await SharedPreferences.getInstance();
     final rawSession = prefs.getString(sessionStorageKey);
-    if (rawSession == null) {
-      return;
-    }
-
-    late final AuthSession stored;
-    AuthSession? active;
-
+    if (rawSession == null || rawSession.isEmpty) return;
     try {
-      stored = AuthSession.fromJson(
+      final stored = AuthSession.fromJson(
         jsonDecode(rawSession) as Map<String, dynamic>,
       );
-      active = stored;
+      if (!mounted) return;
+      setState(() => _session = stored);
+    } catch (_) {
+      await _clearSession();
+    }
+  }
 
+  Future<void> _validateStoredSession() async {
+    final stored = _session;
+    if (stored == null) return;
+    AuthSession active = stored;
+    try {
       if (stored.refreshToken != null && stored.refreshToken!.isNotEmpty) {
         active = await ApiClient.refresh(stored.refreshToken!);
         // Yangi tokenlarni DARROV saqlaymiz: keyingi so'rov (me) tarmoq xatosidan yiqilsa ham yangi
@@ -139,6 +156,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
       if (!mounted) return;
       setState(() {
         _session = active;
+        _offline = false;
       });
     } on ApiException catch (error) {
       if (error.statusCode == 401 || error.statusCode == 403) {
@@ -152,26 +170,25 @@ class _TopshirdiAppState extends State<TopshirdiApp>
 
       if (!mounted) return;
       setState(() {
-        _session =
-            active ??
-            AuthSession.fromJson(
-              jsonDecode(rawSession) as Map<String, dynamic>,
-            );
+        _session = active;
+        _offline = true;
       });
     } on SocketException {
       if (!mounted) return;
       setState(() {
         _offline = true;
-        _session = null;
+        _session = stored;
+      });
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() {
+        _offline = true;
+        _session = stored;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _session =
-            active ??
-            AuthSession.fromJson(
-              jsonDecode(rawSession) as Map<String, dynamic>,
-            );
+        _session = active;
       });
     }
   }
@@ -219,7 +236,8 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     }
 
     final currentConfig = loadedConfig ?? _appConfig;
-    final shouldShowModal = currentConfig != null && _isForceUpdateRequired(currentConfig);
+    final shouldShowModal =
+        currentConfig != null && _isForceUpdateRequired(currentConfig);
 
     if (mounted && !shouldShowModal && _updatePromptVisible) {
       final navigator = _navigatorKey.currentState;
@@ -261,7 +279,9 @@ class _TopshirdiAppState extends State<TopshirdiApp>
           final openUrl = _resolveStoreUrl(config);
           return Dialog(
             insetPadding: const EdgeInsets.all(20),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -315,7 +335,10 @@ class _TopshirdiAppState extends State<TopshirdiApp>
                       onPressed: () async {
                         final url = Uri.tryParse(openUrl);
                         if (url != null) {
-                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                          await launchUrl(
+                            url,
+                            mode: LaunchMode.externalApplication,
+                          );
                         }
                         if (dialogContext.mounted) {
                           Navigator.of(dialogContext).pop(true);
@@ -356,12 +379,19 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     );
   }
 
-  bool _isVersionOlder(String installedVersion, String installedBuild, String minimum) {
+  bool _isVersionOlder(
+    String installedVersion,
+    String installedBuild,
+    String minimum,
+  ) {
     final current = _parseVersionDescriptor(installedVersion, installedBuild);
     final required = _parseVersionDescriptor(minimum, null);
     if (current == null || required == null) return false;
 
-    final versionCompare = _compareIntLists(current.versionParts, required.versionParts);
+    final versionCompare = _compareIntLists(
+      current.versionParts,
+      required.versionParts,
+    );
     if (versionCompare != 0) {
       return versionCompare < 0;
     }
@@ -387,13 +417,16 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     final versionParts = rawVersion
         .split('.')
         .where((part) => part.trim().isNotEmpty)
-        .map((part) => int.tryParse(part.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
+        .map(
+          (part) => int.tryParse(part.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,
+        )
         .toList();
     while (versionParts.length < 3) {
       versionParts.add(0);
     }
 
-    final parsedBuild = int.tryParse(rawBuild.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final parsedBuild =
+        int.tryParse(rawBuild.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
     return _ParsedVersion(versionParts: versionParts, buildNumber: parsedBuild);
   }
 
@@ -473,9 +506,9 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     final refreshToken = current?.refreshToken;
     if (refreshToken != null && refreshToken.isNotEmpty) {
       unawaited(
-        ApiClient.logout(refreshToken)
-            .timeout(const Duration(seconds: 8))
-            .catchError((_) {}),
+        ApiClient.logout(
+          refreshToken,
+        ).timeout(const Duration(seconds: 8)).catchError((_) {}),
       );
     }
   }
@@ -586,10 +619,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
 }
 
 class _ParsedVersion {
-  _ParsedVersion({
-    required this.versionParts,
-    required this.buildNumber,
-  });
+  _ParsedVersion({required this.versionParts, required this.buildNumber});
 
   final List<int> versionParts;
   final int buildNumber;

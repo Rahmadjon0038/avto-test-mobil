@@ -78,8 +78,12 @@ class _QuestionNetworkImageState extends State<QuestionNetworkImage> {
         final layoutWidth = widget.width.isFinite
             ? widget.width
             : (constraints.maxWidth.isFinite ? constraints.maxWidth : 400.0);
-        final variant = widget.variant ?? imageVariantForPixels(layoutWidth * dpr);
-        final candidates = questionImageCandidates(widget.rawImage, variant: variant);
+        final variant =
+            widget.variant ?? imageVariantForPixels(layoutWidth * dpr);
+        final candidates = questionImageCandidates(
+          widget.rawImage,
+          variant: variant,
+        );
         if (candidates.isEmpty) return _fallback();
 
         if (_lastRaw != widget.rawImage) {
@@ -120,16 +124,22 @@ void precacheQuestionImages(
   BuildContext context,
   List<String> rawImages,
   int currentIndex, {
-  int ahead = 10,
+  int ahead = 3,
   double layoutWidth = 360,
 }) {
   final dpr = MediaQuery.devicePixelRatioOf(context);
   final variant = imageVariantForPixels(layoutWidth * dpr);
   final end = (currentIndex + ahead).clamp(0, rawImages.length - 1);
   for (var index = currentIndex; index <= end; index += 1) {
-    final candidates = questionImageCandidates(rawImages[index], variant: variant);
+    final candidates = questionImageCandidates(
+      rawImages[index],
+      variant: variant,
+    );
     if (candidates.isEmpty) continue;
-    precacheImage(CachedNetworkImageProvider(candidates.first), context).catchError((_) {});
+    precacheImage(
+      CachedNetworkImageProvider(candidates.first),
+      context,
+    ).catchError((_) {});
   }
 }
 
@@ -147,7 +157,12 @@ class QuestionImagePreloader {
     final layoutWidth = MediaQuery.sizeOf(context).width - 64;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
-      precacheQuestionImages(context, rawImages, currentIndex, layoutWidth: layoutWidth);
+      precacheQuestionImages(
+        context,
+        rawImages,
+        currentIndex,
+        layoutWidth: layoutWidth,
+      );
     });
   }
 }

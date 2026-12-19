@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,6 +18,15 @@ class CachedAudioFile {
 class OfflineCacheStore {
   static AppBootstrapConfig? _appConfig;
   static OfflineManifest? _offlineManifest;
+  static Future<Directory>? _baseDirFuture;
+  static final Map<String, List<Map<String, dynamic>>> _questionMemoryCache =
+      {};
+  static final Map<String, CachedAudioFile> _audioMemoryCache = {};
+  static final Map<String, Future<CachedAudioFile?>> _audioInFlight = {};
+  static final Queue<String> _audioQueue = Queue<String>();
+  static final Set<String> _queuedAudio = <String>{};
+  static int _activeAudioDownloads = 0;
+  static const int _maxAudioDownloads = 2;
 
   static void setAppConfig(AppBootstrapConfig? config) {
     _appConfig = config;
@@ -25,7 +35,13 @@ class OfflineCacheStore {
   static AppBootstrapConfig? get appConfig => _appConfig;
 
   static void setOfflineManifest(OfflineManifest? manifest) {
+    final oldNamespace = _namespace;
     _offlineManifest = manifest;
+    if (_namespace != oldNamespace) {
+      _baseDirFuture = null;
+      _questionMemoryCache.clear();
+      _audioMemoryCache.clear();
+    }
   }
 
   static OfflineManifest? get offlineManifest => _offlineManifest;
@@ -36,6 +52,14 @@ class OfflineCacheStore {
   }
 
   static Future<Directory> _baseDir() async {
+    final existing = _baseDirFuture;
+    if (existing != null) return existing;
+    final future = _createBaseDir();
+    _baseDirFuture = future;
+    return future;
+  }
+
+  static Future<Directory> _createBaseDir() async {
     final root = await getApplicationSupportDirectory();
     final dir = Directory('${root.path}/offline_cache/$_namespace');
     if (!await dir.exists()) {
@@ -43,6 +67,12 @@ class OfflineCacheStore {
     }
     return dir;
   }
+
+  static String _questionKey({
+    required String kind,
+    required String id,
+    required String lang,
+  }) => '$_namespace|$kind|$id|$lang';
 
   static String _safeId(String value) {
     final bytes = utf8.encode(value);
@@ -69,8 +99,10 @@ class OfflineCacheStore {
     required String lang,
     required List<Map<String, dynamic>> questions,
   }) async {
+    final key = _questionKey(kind: kind, id: id, lang: lang);
+    _questionMemoryCache[key] = questions;
     final file = await _sectionFile(kind: kind, id: id, lang: lang);
-    await file.writeAsString(jsonEncode(questions), flush: true);
+    await file.writeAsString(jsonEncode(questions));
   }
 
   static Future<List<Map<String, dynamic>>?> loadQuestions({
@@ -78,16 +110,21 @@ class OfflineCacheStore {
     required String id,
     required String lang,
   }) async {
+    final key = _questionKey(kind: kind, id: id, lang: lang);
+    final memory = _questionMemoryCache[key];
+    if (memory != null) return memory;
     try {
       final file = await _sectionFile(kind: kind, id: id, lang: lang);
       if (!await file.exists()) return null;
       final raw = await file.readAsString();
       final decoded = jsonDecode(raw);
       if (decoded is! List) return null;
-      return decoded
+      final result = decoded
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
+      _questionMemoryCache[key] = result;
+      return result;
     } catch (_) {
       return null;
     }
@@ -100,16 +137,42 @@ class OfflineCacheStore {
     for (final audioUrl in audioUrls) {
       final url = audioUrl.trim();
       if (url.isEmpty) continue;
-      unawaited(cacheAudio(url));
+      if (_audioMemoryCache.containsKey(url) ||
+          _audioInFlight.containsKey(url) ||
+          !_queuedAudio.add(url)) {
+        continue;
+      }
+      _audioQueue.add(url);
+    }
+    _drainAudioQueue();
+  }
+
+  static void _drainAudioQueue() {
+    while (_activeAudioDownloads < _maxAudioDownloads &&
+        _audioQueue.isNotEmpty) {
+      final url = _audioQueue.removeFirst();
+      _queuedAudio.remove(url);
+      _activeAudioDownloads += 1;
+      unawaited(
+        cacheAudio(url).catchError((_) => null).whenComplete(() {
+          _activeAudioDownloads -= 1;
+          _drainAudioQueue();
+        }),
+      );
     }
   }
 
   static Future<CachedAudioFile?> resolveAudio(String audioUrl) async {
     final normalized = audioUrl.trim();
     if (normalized.isEmpty) return null;
+    final memory = _audioMemoryCache[normalized];
+    if (memory != null && await memory.file.exists()) return memory;
     final dir = await _audioDir();
     final cached = await _findCachedAudioFile(dir, normalized);
-    if (cached != null) return cached;
+    if (cached != null) {
+      _audioMemoryCache[normalized] = cached;
+      return cached;
+    }
     return cacheAudio(normalized);
   }
 
@@ -117,6 +180,23 @@ class OfflineCacheStore {
     final normalized = audioUrl.trim();
     if (normalized.isEmpty) return null;
 
+    final memory = _audioMemoryCache[normalized];
+    if (memory != null && await memory.file.exists()) return memory;
+    final active = _audioInFlight[normalized];
+    if (active != null) return active;
+
+    final future = _cacheAudioInternal(normalized);
+    _audioInFlight[normalized] = future;
+    try {
+      final cached = await future;
+      if (cached != null) _audioMemoryCache[normalized] = cached;
+      return cached;
+    } finally {
+      _audioInFlight.remove(normalized);
+    }
+  }
+
+  static Future<CachedAudioFile?> _cacheAudioInternal(String normalized) async {
     final existing = await _findCachedAudioFile(await _audioDir(), normalized);
     if (existing != null) return existing;
 
@@ -125,23 +205,28 @@ class OfflineCacheStore {
       return null;
     }
 
-    final response = await http.get(
-      uri,
-      headers: const {
-        'Accept': 'audio/*, application/octet-stream, */*',
-        'User-Agent': 'TopshirdiMobile/1.0',
-      },
-    );
+    final response = await http
+        .get(
+          uri,
+          headers: const {
+            'Accept': 'audio/*, application/octet-stream, */*',
+            'User-Agent': 'TopshirdiMobile/1.0',
+          },
+        )
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
       throw HttpException('Audio yuklanmadi: ${response.statusCode}', uri: uri);
     }
 
     final contentType = _normalizeContentType(response.headers['content-type']);
-    final mimeType = contentType.isNotEmpty ? contentType : _mimeTypeFromUrl(normalized);
-    final extension = _extensionFromMimeType(mimeType) ?? _extensionFromUrl(normalized);
+    final mimeType = contentType.isNotEmpty
+        ? contentType
+        : _mimeTypeFromUrl(normalized);
+    final extension =
+        _extensionFromMimeType(mimeType) ?? _extensionFromUrl(normalized);
     final dir = await _audioDir();
     final file = File('${dir.path}/${_safeId(normalized)}.$extension');
-    await file.writeAsBytes(response.bodyBytes, flush: true);
+    await file.writeAsBytes(response.bodyBytes);
     await _writeMeta(file, mimeType);
     return CachedAudioFile(file: file, mimeType: mimeType);
   }
@@ -174,10 +259,7 @@ class OfflineCacheStore {
 
   static Future<void> _writeMeta(File file, String? mimeType) async {
     final metaFile = File('${file.path}.meta');
-    await metaFile.writeAsString(
-      jsonEncode({'mimeType': mimeType}),
-      flush: true,
-    );
+    await metaFile.writeAsString(jsonEncode({'mimeType': mimeType}));
   }
 
   static Future<String?> _readMeta(File file) async {

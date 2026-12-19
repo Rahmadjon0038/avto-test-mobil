@@ -9,6 +9,7 @@ import '../models/ticket_summary.dart';
 import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../utils/friendly_error_message.dart';
+import '../utils/async_pool.dart';
 import 'custom_test_page.dart';
 
 class CustomTestsPage extends StatefulWidget {
@@ -72,14 +73,12 @@ class _CustomTestsPageState extends State<CustomTestsPage> {
     List<TicketSummary> tickets,
     String accessToken,
   ) async {
-    final results = await Future.wait(
-      tickets.map((ticket) async {
-        final progress = ticket.locked
-            ? null
-            : await _loadProgress(ticket.id, accessToken);
-        return _CustomTestCardData(ticket: ticket, progress: progress);
-      }),
-    );
+    final results = await mapConcurrent(tickets, (ticket) async {
+      final progress = ticket.locked
+          ? null
+          : await _loadProgress(ticket.id, accessToken);
+      return _CustomTestCardData(ticket: ticket, progress: progress);
+    }, maxConcurrent: 4);
     return results;
   }
 
