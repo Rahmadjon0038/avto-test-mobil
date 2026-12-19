@@ -270,8 +270,8 @@ class _ResultPiePainter extends CustomPainter {
     }
 
     final segments = <({int value, Color color})>[
-      (value: correct, color: const Color(0xFF21A65B)),
-      (value: wrong, color: const Color(0xFFD64545)),
+      (value: correct, color: AppColors.success),
+      (value: wrong, color: AppColors.danger),
       (value: unanswered, color: const Color(0xFFB5B8C0)),
     ];
 

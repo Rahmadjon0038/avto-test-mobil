@@ -285,12 +285,8 @@ class _TopicCard extends StatelessWidget {
     final strings = AppStrings.of(context);
     final isDark = AppColors.isDarkMode;
     final cardColor = marked ? AppColors.surfaceSoft : AppColors.surface;
-    final iconBackground = marked
-        ? AppColors.surfaceTint
-        : (isDark ? const Color(0xFF1A2740) : const Color(0xFFEAF1FF));
-    final iconColor = marked
-        ? (isDark ? const Color(0xFF7EE2A8) : const Color(0xFF20B26B))
-        : AppColors.primary;
+    final iconBackground = marked ? AppColors.success : AppColors.primary;
+    const iconColor = Colors.white;
     final cardShadow = isDark
         ? [
             BoxShadow(

@@ -705,9 +705,17 @@ class _OfflineScreen extends StatelessWidget {
 
 ThemeData _buildTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
+  // Tugmalar saytdagidek to'liq rangda: seed'dan chiqadigan xira (pastel) ranglar almashtiriladi.
   final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF007AFF),
+    seedColor: AppColors.primary,
     brightness: brightness,
+  ).copyWith(
+    primary: AppColors.primary,
+    onPrimary: Colors.white,
+    secondaryContainer: AppColors.primary,
+    onSecondaryContainer: Colors.white,
+    error: AppColors.danger,
+    onError: Colors.white,
   );
   final background = isDark ? const Color(0xFF0B1220) : const Color(0xFFF2F2F7);
   final surfaceSoft = isDark

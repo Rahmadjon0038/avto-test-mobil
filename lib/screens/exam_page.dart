@@ -695,8 +695,6 @@ class _ExamPageState extends State<ExamPage> {
                                 child: FilledButton.tonal(
                                   onPressed: _restartExam,
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFFDCE9FF),
-                                    foregroundColor: const Color(0xFF0A4DB5),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
@@ -742,18 +740,18 @@ class _ExamPageState extends State<ExamPage> {
                                                     _questions[index]
                                                         .correctIndex;
                                             final backgroundColor = isCurrent
-                                                ? const Color(0xFF1F4FD0)
+                                                ? AppColors.primary
                                                 : answered
                                                 ? isCorrect
-                                                      ? const Color(0xFF21A65B)
-                                                      : const Color(0xFFD64545)
+                                                      ? AppColors.success
+                                                      : AppColors.danger
                                                 : AppColors.surfaceSoft;
                                             final borderColor = isCurrent
                                                 ? const Color(0xFF7FA6FF)
                                                 : answered
                                                 ? isCorrect
-                                                      ? const Color(0xFF5BC37E)
-                                                      : const Color(0xFFE06A6A)
+                                                      ? AppColors.success
+                                                      : AppColors.danger
                                                 : AppColors.border.withValues(
                                                     alpha: 0.85,
                                                   );
@@ -871,18 +869,18 @@ class _ExamPageState extends State<ExamPage> {
                                             ? TwoStepConfirm.pendingBackground
                                             : showResult
                                             ? isCorrect
-                                                  ? const Color(0xFFCFF0D9)
+                                                  ? AppColors.success
                                                   : selected
-                                                  ? const Color(0xFFF4C5C5)
+                                                  ? AppColors.danger
                                                   : AppColors.surface
                                             : selected
                                             ? AppColors.surfaceTint
                                             : AppColors.surface;
                                         final borderColor = pending ? TwoStepConfirm.pendingBorder : showResult
                                             ? isCorrect
-                                                  ? const Color(0xFF6CBF86)
+                                                  ? AppColors.success
                                                   : selected
-                                                  ? const Color(0xFFDD6B6B)
+                                                  ? AppColors.danger
                                                   : AppColors.border.withValues(
                                                       alpha: 0.72,
                                                     )
@@ -935,25 +933,14 @@ _saveAnswer(_currentIndex, index);
                                                       height: TestMetrics.optionBadge,
                                                       decoration: BoxDecoration(
                                                         color:
-                                                            showResult &&
-                                                                isCorrect
-                                                            ? const Color(
-                                                                0xFF21A65B,
-                                                              )
-                                                            : showResult &&
-                                                                  selected
-                                                            ? const Color(
-                                                                0xFFD64545,
-                                                              )
-                                                            : AppColors
-                                                                  .surfaceSoft,
+                                                            showResult && (isCorrect || selected) ? Colors.white : AppColors.surfaceSoft,
                                                         shape: BoxShape.circle,
                                                       ),
                                                       child: showResult && (isCorrect || selected)
                                                             ? Icon(
                                                                 isCorrect ? Icons.check_rounded : Icons.close_rounded,
                                                                 size: 16,
-                                                                color: Colors.white,
+                                                                color: isCorrect ? AppColors.success : AppColors.danger,
                                                               )
                                                             : Center(
                                                                 child: Text(
@@ -978,17 +965,7 @@ _saveAnswer(_currentIndex, index);
                                                           color:
                                                               pending
 ? TwoStepConfirm.pendingText
-: showResult &&
-                                                                  isCorrect
-                                                              ? const Color(
-                                                                  0xFF178343,
-                                                                )
-                                                              : showResult &&
-                                                                    selected
-                                                              ? const Color(
-                                                                  0xFFD64545,
-                                                                )
-                                                              : AppColors.text,
+: showResult && (isCorrect || selected) ? Colors.white : AppColors.text,
                                                         ),
                                                       ),
                                                     ),

@@ -9,8 +9,8 @@ class AppColors {
 
   static bool get isDarkMode => _darkMode;
 
-  static Color get primary => const Color(0xFF007AFF);
-  static Color get primaryPressed => const Color(0xFF0062CC);
+  static Color get primary => const Color(0xFF2F6DFF);
+  static Color get primaryPressed => const Color(0xFF1D55E0);
   static Color get background =>
       _darkMode ? const Color(0xFF0B1220) : const Color(0xFFF2F2F7);
   static Color get surface =>
@@ -27,8 +27,9 @@ class AppColors {
       _darkMode ? const Color(0xFFB8C0CC) : const Color(0xFF636366);
   static Color get textSoft =>
       _darkMode ? const Color(0xFF8F99A8) : const Color(0xFF8E8E93);
-  static Color get success => const Color(0xFF34C759);
-  static Color get danger => const Color(0xFFFF3B30);
+  static Color get success => const Color(0xFF22C55E);
+  static Color get violet => const Color(0xFF8B5CF6);
+  static Color get danger => const Color(0xFFEF4444);
   static Color get shadow =>
       _darkMode ? const Color(0x66000000) : const Color(0x14000000);
 }

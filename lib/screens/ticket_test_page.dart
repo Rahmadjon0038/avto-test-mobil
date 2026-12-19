@@ -474,18 +474,18 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                   ? TwoStepConfirm.pendingBackground
                                   : showResult
                                   ? isCorrect
-                                        ? const Color(0xFFCFF0D9)
+                                        ? AppColors.success
                                         : selected
-                                        ? const Color(0xFFF4C5C5)
+                                        ? AppColors.danger
                                         : AppColors.surface
                                   : selected
                                   ? AppColors.surfaceTint
                                   : AppColors.surface;
                               final borderColor = pending ? TwoStepConfirm.pendingBorder : showResult
                                   ? isCorrect
-                                        ? const Color(0xFF6CBF86)
+                                        ? AppColors.success
                                         : selected
-                                        ? const Color(0xFFDD6B6B)
+                                        ? AppColors.danger
                                         : AppColors.border.withValues(
                                             alpha: 0.72,
                                           )
@@ -540,11 +540,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                             width: TestMetrics.optionBadge,
                                             height: TestMetrics.optionBadge,
                                             decoration: BoxDecoration(
-                                              color: showResult && isCorrect
-                                                  ? const Color(0xFF21A65B)
-                                                  : showResult && selected
-                                                  ? const Color(0xFFD64545)
-                                                  : AppColors.surfaceSoft,
+                                              color: showResult && (isCorrect || selected) ? Colors.white : AppColors.surfaceSoft,
                                               shape: BoxShape.circle,
                                             ),
                                             child: Icon(
@@ -554,11 +550,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                                   ? Icons.close_rounded
                                                   : Icons.circle_outlined,
                                               size: 16,
-                                              color:
-                                                  showResult &&
-                                                      (isCorrect || selected)
-                                                  ? Colors.white
-                                                  : AppColors.textSoft,
+                                              color: showResult && isCorrect ? AppColors.success : showResult && selected ? AppColors.danger : AppColors.textSoft,
                                             ),
                                           ),
                                           const SizedBox(width: 12),
@@ -571,11 +563,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                                 fontWeight: FontWeight.w600,
                                                 color: pending
 ? TwoStepConfirm.pendingText
-: showResult && isCorrect
-                                                    ? const Color(0xFF178343)
-                                                    : showResult && selected
-                                                    ? const Color(0xFFD64545)
-                                                    : AppColors.text,
+: showResult && (isCorrect || selected) ? Colors.white : AppColors.text,
                                               ),
                                             ),
                                           ),
@@ -1019,18 +1007,18 @@ class _QuestionNavigator extends StatelessWidget {
           final isCorrect =
               answered && answeredStates[index] == correctAnswers[index];
           final backgroundColor = isCurrent
-              ? const Color(0xFF1F4FD0)
+              ? AppColors.primary
               : answered
               ? isCorrect
-                    ? const Color(0xFF21A65B)
-                    : const Color(0xFFD64545)
+                    ? AppColors.success
+                    : AppColors.danger
               : AppColors.surfaceSoft;
           final borderColor = isCurrent
               ? const Color(0xFF7FA6FF)
               : answered
               ? isCorrect
-                    ? const Color(0xFF5BC37E)
-                    : const Color(0xFFE06A6A)
+                    ? AppColors.success
+                    : AppColors.danger
               : AppColors.border.withValues(alpha: 0.85);
 
           return Material(

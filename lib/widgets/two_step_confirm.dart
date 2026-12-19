@@ -21,7 +21,7 @@ class TwoStepConfirm {
 
   void clear() => _pending = null;
 
-  static const Color pendingBackground = Color(0xFFFDE68A);
-  static const Color pendingBorder = Color(0xFFF59E0B);
-  static const Color pendingText = Color(0xFF713F12);
+  static const Color pendingBackground = Color(0xFFFACC15);
+  static const Color pendingBorder = Color(0xFFEAB308);
+  static const Color pendingText = Color(0xFF422006);
 }

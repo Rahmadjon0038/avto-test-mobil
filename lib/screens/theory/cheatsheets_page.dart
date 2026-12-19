@@ -258,8 +258,8 @@ class _CheatsheetsPageState extends State<CheatsheetsPage> {
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
-          child: Icon(_sheetIcons[sheet['slug']] ?? Icons.note_rounded, color: color, size: 22),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+          child: Icon(_sheetIcons[sheet['slug']] ?? Icons.note_rounded, color: Colors.white, size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(

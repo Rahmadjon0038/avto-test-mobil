@@ -331,12 +331,12 @@ class _TicketCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: locked ? AppColors.surfaceTint : AppColors.surfaceTint,
+                  color: locked ? AppColors.surfaceTint : AppColors.primary,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
                   locked ? Icons.lock_rounded : Icons.receipt_long_rounded,
-                  color: locked ? AppColors.textSoft : AppColors.primary,
+                  color: locked ? AppColors.textSoft : Colors.white,
                   size: 23,
                 ),
               ),

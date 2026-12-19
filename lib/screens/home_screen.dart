@@ -91,32 +91,8 @@ class HomeScreen extends StatelessWidget {
                         width: 42,
                         height: 32,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: AppColors.isDarkMode
-                                ? [
-                                    const Color(0xFF25324B),
-                                    const Color(0xFF1C2B44),
-                                  ]
-                                : [
-                                    const Color(0xFFEAF4FF),
-                                    const Color(0xFFDCEBFF),
-                                  ],
-                          ),
+                          color: AppColors.primary,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFF77AFFF).withValues(
-                              alpha: AppColors.isDarkMode ? 0.35 : 0.25,
-                            ),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF77AFFF).withValues(
-                                alpha: AppColors.isDarkMode ? 0.12 : 0.18,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
                         child: InkWell(
                           onTap: () => _openLanguageSheet(context),
@@ -124,7 +100,7 @@ class HomeScreen extends StatelessWidget {
                           child: Icon(
                             Icons.language_rounded,
                             size: 20,
-                            color: const Color(0xFF2F80ED),
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -133,32 +109,8 @@ class HomeScreen extends StatelessWidget {
                         width: 42,
                         height: 32,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: AppColors.isDarkMode
-                                ? [
-                                    const Color(0xFF2D243C),
-                                    const Color(0xFF221B31),
-                                  ]
-                                : [
-                                    const Color(0xFFF1ECFF),
-                                    const Color(0xFFE4DBFF),
-                                  ],
-                          ),
+                          color: themeMode == ThemeMode.dark ? const Color(0xFFF59E0B) : AppColors.violet,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFF8E6BFF).withValues(
-                              alpha: AppColors.isDarkMode ? 0.35 : 0.25,
-                            ),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF8E6BFF).withValues(
-                                alpha: AppColors.isDarkMode ? 0.10 : 0.16,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
                         child: InkWell(
                           onTap: () {
@@ -173,9 +125,7 @@ class HomeScreen extends StatelessWidget {
                                 ? Icons.light_mode_rounded
                                 : Icons.dark_mode_outlined,
                             size: 20,
-                            color: themeMode == ThemeMode.dark
-                                ? const Color(0xFFFCD34D)
-                                : const Color(0xFF7C3AED),
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -184,32 +134,8 @@ class HomeScreen extends StatelessWidget {
                         width: 42,
                         height: 32,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: AppColors.isDarkMode
-                                ? [
-                                    const Color(0xFF24362E),
-                                    const Color(0xFF1A2A23),
-                                  ]
-                                : [
-                                    const Color(0xFFE9FBF0),
-                                    const Color(0xFFD6F5E1),
-                                  ],
-                          ),
+                          color: AppColors.success,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFF22C55E).withValues(
-                              alpha: AppColors.isDarkMode ? 0.32 : 0.22,
-                            ),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF22C55E).withValues(
-                                alpha: AppColors.isDarkMode ? 0.08 : 0.14,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
                         child: InkWell(
                           onTap: () => _openProfileSheet(context),
@@ -217,7 +143,7 @@ class HomeScreen extends StatelessWidget {
                           child: Icon(
                             Icons.person_outline_rounded,
                             size: 22,
-                            color: const Color(0xFF16A34A),
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -773,7 +699,7 @@ class HomeScreen extends StatelessWidget {
                           onLogout();
                         },
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E40AF),
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
@@ -789,7 +715,7 @@ class HomeScreen extends StatelessWidget {
                       child: FilledButton(
                         onPressed: actionLoading ? null : deleteAccount,
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFB91C1C),
+                          backgroundColor: AppColors.danger,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
@@ -1060,8 +986,8 @@ class _TheorySection extends StatelessWidget {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: color, size: 21),
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: Colors.white, size: 21),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1156,10 +1082,10 @@ class _SectionCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.12),
+                  color: iconColor,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: iconColor, size: 24),
+                child: Icon(icon, color: Colors.white, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(

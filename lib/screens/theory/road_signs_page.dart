@@ -564,14 +564,14 @@ class _SignQuizState extends State<_SignQuiz> {
 
     Color border(RoadSign option) {
       if (!answered) return AppColors.border.withValues(alpha: 0.65);
-      if (option.id == question.sign.id) return const Color(0xFF16A34A);
+      if (option.id == question.sign.id) return AppColors.success;
       if (option.id == chosen) return AppColors.danger;
       return AppColors.border.withValues(alpha: 0.4);
     }
 
     Color fill(RoadSign option) {
-      if (answered && option.id == question.sign.id) return const Color(0x3316A34A);
-      if (answered && option.id == chosen) return const Color(0x33FF3B30);
+      if (answered && option.id == question.sign.id) return AppColors.success;
+      if (answered && option.id == chosen) return AppColors.danger;
       return AppColors.surface;
     }
 
@@ -587,7 +587,7 @@ class _SignQuizState extends State<_SignQuiz> {
           const SizedBox(width: 10),
           Expanded(child: LinearProgressIndicator(minHeight: 5, value: _index / questions.length)),
           const SizedBox(width: 10),
-          Text('✓ $correctSoFar', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+          Text('✓ $correctSoFar', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF22C55E))),
           IconButton(
             tooltip: tr('roadSigns.quizExit'),
             visualDensity: VisualDensity.compact,
@@ -618,7 +618,7 @@ class _SignQuizState extends State<_SignQuiz> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: theoryCard(color: fill(option), border: border(option)),
-                child: Text(option.name, style: TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: AppColors.text)),
+                child: Text(option.name, style: TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: answered && (option.id == question.sign.id || option.id == chosen) ? Colors.white : AppColors.text)),
               ),
             ),
           ),
@@ -663,7 +663,7 @@ class _SignQuizState extends State<_SignQuiz> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: chosen == question.sign.id ? const Color(0xFF16A34A) : AppColors.danger,
+            color: chosen == question.sign.id ? AppColors.success : AppColors.danger,
           ),
         ),
         const SizedBox(height: 10),

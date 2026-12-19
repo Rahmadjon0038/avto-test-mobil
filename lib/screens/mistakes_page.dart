@@ -959,29 +959,29 @@ class _CompactOptionListItem extends StatelessWidget {
         ? TwoStepConfirm.pendingBackground
         : hasAnswered
         ? correct
-              ? (isDark ? const Color(0xFF163625) : const Color(0xFFE1F5E8))
+              ? AppColors.success
               : selected
-              ? (isDark ? const Color(0xFF3B2023) : const Color(0xFFFDE3E3))
+              ? AppColors.danger
               : (isDark ? AppColors.surfaceSoft : Colors.white)
         : selected
-        ? AppColors.surfaceTint
+        ? AppColors.primary
         : (isDark ? AppColors.surface : Colors.white);
     final borderColor = pending
         ? TwoStepConfirm.pendingBorder
         : hasAnswered
         ? correct
-              ? (isDark ? const Color(0xFF2E6E49) : const Color(0xFF98D8AC))
+              ? AppColors.success
               : selected
-              ? (isDark ? const Color(0xFF8C4E50) : const Color(0xFFEEA4A4))
+              ? AppColors.danger
               : AppColors.border.withValues(alpha: isDark ? 0.9 : 0.72)
         : selected
         ? AppColors.primary.withValues(alpha: 0.32)
         : AppColors.border.withValues(alpha: isDark ? 0.9 : 0.72);
     final iconBackground = hasAnswered
         ? correct
-              ? const Color(0xFF21A65B)
+              ? Colors.white
               : selected
-              ? const Color(0xFFD64545)
+              ? Colors.white
               : (isDark ? const Color(0xFF2A3550) : const Color(0xFFE9EDF6))
         : selected
         ? AppColors.primary
@@ -999,9 +999,9 @@ class _CompactOptionListItem extends StatelessWidget {
         ? TwoStepConfirm.pendingText
         : hasAnswered
         ? correct
-              ? (isDark ? const Color(0xFF7EE2A8) : const Color(0xFF178343))
+              ? Colors.white
               : selected
-              ? const Color(0xFFD64545)
+              ? Colors.white
               : AppColors.text
         : selected
         ? Colors.white
@@ -1035,7 +1035,7 @@ class _CompactOptionListItem extends StatelessWidget {
                   icon,
                   size: 13,
                   color: hasAnswered && (correct || selected)
-                      ? Colors.white
+                      ? (correct ? AppColors.success : AppColors.danger)
                       : selected
                       ? Colors.white
                       : AppColors.textSoft,
@@ -1097,18 +1097,18 @@ class _QuestionNavigator extends StatelessWidget {
           final isCorrect =
               answered && answeredStates[questionId] == correctAnswers[index];
           final backgroundColor = isCurrent
-              ? const Color(0xFF1F4FD0)
+              ? AppColors.primary
               : answered
               ? isCorrect
-                    ? const Color(0xFF21A65B)
-                    : const Color(0xFFD64545)
+                    ? AppColors.success
+                    : AppColors.danger
               : (isDark ? AppColors.surfaceSoft : AppColors.surfaceSoft);
           final borderColor = isCurrent
               ? const Color(0xFF7FA6FF)
               : answered
               ? isCorrect
-                    ? const Color(0xFF5BC37E)
-                    : const Color(0xFFE06A6A)
+                    ? AppColors.success
+                    : AppColors.danger
               : AppColors.border.withValues(alpha: 0.85);
 
           return Material(
