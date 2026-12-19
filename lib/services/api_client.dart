@@ -215,6 +215,39 @@ class ApiClient {
     );
   }
 
+  static Future<AuthSession> googleLogin({required String idToken}) async {
+    final response = await http
+        .post(
+          Uri.parse('$apiBaseUrl/api/auth/google'),
+          headers: _jsonHeaders(),
+          body: jsonEncode({'idToken': idToken}),
+        )
+        .timeout(const Duration(seconds: 20));
+    final body = _telegramBody(response, 'Google orqali kirib bo‘lmadi');
+    return _sessionFromAuthResponse(response, body);
+  }
+
+  static Future<AuthSession> appleLogin({
+    required String identityToken,
+    String? fullName,
+    String? email,
+  }) async {
+    final response = await http
+        .post(
+          Uri.parse('$apiBaseUrl/api/auth/apple'),
+          headers: _jsonHeaders(),
+          body: jsonEncode({
+            'identityToken': identityToken,
+            if (fullName != null && fullName.trim().isNotEmpty)
+              'fullName': fullName.trim(),
+            if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 20));
+    final body = _telegramBody(response, 'Apple orqali kirib bo‘lmadi');
+    return _sessionFromAuthResponse(response, body);
+  }
+
   /// Server qaysi Telegram usullarini sozlagan (eski server yoki xato bo'lsa ikkalasi ham false).
   static Future<TelegramLoginConfig> telegramLoginConfig() async {
     try {
