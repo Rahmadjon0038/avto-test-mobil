@@ -52,15 +52,7 @@ class _TicketsPageState extends State<TicketsPage> {
 
   Future<_TicketsLoadResult> _loadTickets() async {
     try {
-      final tickets = await ApiClient.tickets(_accessToken);
-      final progress = await TicketTestProgressStore.loadAll();
-      return _TicketsLoadResult(
-        tickets: tickets,
-        progressByTicketId: {
-          for (final entry in progress.entries)
-            if (entry.value.result != null) entry.key: entry.value.result!,
-        },
-      );
+      return await _fetch(_accessToken);
     } on ApiException catch (error) {
       if (error.statusCode != 401 ||
           widget.session.refreshToken == null ||
@@ -82,16 +74,75 @@ class _TicketsPageState extends State<TicketsPage> {
       });
       widget.onSessionUpdated?.call(active);
 
-      final tickets = await ApiClient.tickets(active.accessToken);
-      final progress = await TicketTestProgressStore.loadAll();
-      return _TicketsLoadResult(
-        tickets: tickets,
-        progressByTicketId: {
-          for (final entry in progress.entries)
-            if (entry.value.result != null) entry.key: entry.value.result!,
-        },
-      );
+      return _fetch(active.accessToken);
     }
+  }
+
+  // Server natijasi (sayt bilan umumiy) ustun; yuborilmay qolgan lokal natija ham ko'rsatiladi.
+  Future<_TicketsLoadResult> _fetch(String accessToken) async {
+    final serverFuture = ApiClient.ticketResults(accessToken);
+    final tickets = await ApiClient.tickets(accessToken);
+    final server = await serverFuture;
+    final local = await TicketTestProgressStore.loadAll();
+
+    final results = <String, TicketTestResult>{};
+    for (final entry in local.entries) {
+      final result = entry.value.result;
+      if (result == null) continue;
+      // Sinxronlangan natija serverda yo'q bo'lsa — boshqa joyda tozalangan.
+      if (server != null && result.synced && !server.containsKey(entry.key)) {
+        await TicketTestProgressStore.clear(entry.key);
+        continue;
+      }
+      results[entry.key] = result;
+    }
+    server?.forEach((ticketId, row) {
+      results[ticketId] = TicketTestResult(
+        correct: row.correct,
+        wrong: row.wrong,
+        total: row.total,
+        unanswered: (row.total - row.correct - row.wrong).clamp(0, row.total),
+        percent: row.total == 0 ? 0 : (row.correct * 100 / row.total).round(),
+        updatedAt: DateTime.now(),
+        synced: true,
+      );
+    });
+    return _TicketsLoadResult(tickets: tickets, progressByTicketId: results);
+  }
+
+  Future<void> _clearResults({String? ticketId}) async {
+    final strings = AppStrings.of(context);
+    if (ticketId == null) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(strings.t('clear_all_title')),
+          content: Text(strings.t('clear_all_confirm')),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(strings.t('close'))),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(strings.t('clear'))),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    try {
+      await ApiClient.clearTicketResults(accessToken: _accessToken, ticketId: ticketId);
+      if (ticketId == null) {
+        await TicketTestProgressStore.clearAll();
+      } else {
+        await TicketTestProgressStore.clear(ticketId);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(context, error))));
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _ticketsFuture = _loadTickets();
+    });
   }
 
   @override
@@ -100,12 +151,18 @@ class _TicketsPageState extends State<TicketsPage> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _TicketsHeader(onBack: () => Navigator.of(context).pop()),
-              const SizedBox(height: 18),
+              FutureBuilder<_TicketsLoadResult>(
+                future: _ticketsFuture,
+                builder: (context, snapshot) => _TicketsHeader(
+                  onBack: () => Navigator.of(context).pop(),
+                  onClearAll: (snapshot.data?.progressByTicketId.isNotEmpty ?? false) ? () => _clearResults() : null,
+                ),
+              ),
+              const SizedBox(height: 10),
               Expanded(
                 child: FutureBuilder<_TicketsLoadResult>(
                   future: _ticketsFuture,
@@ -142,12 +199,13 @@ class _TicketsPageState extends State<TicketsPage> {
                       itemCount: tickets.length,
                       physics: const BouncingScrollPhysics(),
                       separatorBuilder: (context, index) =>
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final ticket = tickets[index];
                         return _TicketCard(
                           ticket: ticket,
                           progress: data.progressByTicketId[ticket.id],
+                          onClear: () => _clearResults(ticketId: ticket.id),
                           onTap: ticket.locked
                               ? null
                               : () async {
@@ -183,9 +241,10 @@ class _TicketsPageState extends State<TicketsPage> {
 }
 
 class _TicketsHeader extends StatelessWidget {
-  const _TicketsHeader({required this.onBack});
+  const _TicketsHeader({required this.onBack, this.onClearAll});
 
   final VoidCallback onBack;
+  final VoidCallback? onClearAll;
 
   @override
   Widget build(BuildContext context) {
@@ -199,28 +258,41 @@ class _TicketsHeader extends StatelessWidget {
             onTap: onBack,
             customBorder: const CircleBorder(),
             child: const SizedBox(
-              width: 46,
-              height: 46,
+              width: 40,
+              height: 40,
               child: Icon(Icons.arrow_back_rounded),
             ),
           ),
         ),
-        const SizedBox(width: 14),
-        Text(
-          strings.t('tickets'),
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: AppColors.text,
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            strings.t('tickets'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w800, color: AppColors.text),
           ),
         ),
+        if (onClearAll != null)
+          TextButton.icon(
+            onPressed: onClearAll,
+            icon: const Icon(Icons.delete_outline_rounded, size: 16),
+            label: Text(strings.t('clear_all'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.danger,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
       ],
     );
   }
 }
 
 class _TicketCard extends StatelessWidget {
-  const _TicketCard({required this.ticket, required this.onTap, this.progress});
+  const _TicketCard({required this.ticket, required this.onTap, required this.onClear, this.progress});
+
+  final VoidCallback onClear;
 
   final TicketSummary ticket;
   final VoidCallback? onTap;
@@ -236,7 +308,7 @@ class _TicketCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: locked ? AppColors.surfaceSoft : AppColors.surface,
             borderRadius: BorderRadius.circular(18),
@@ -282,8 +354,8 @@ class _TicketCard extends StatelessWidget {
                       ),
                     ),
                     if (progress != null) ...[
-                      const SizedBox(height: 10),
-                      _TicketProgressPreview(progress: progress!),
+                      const SizedBox(height: 6),
+                      _TicketProgressPreview(progress: progress!, onClear: onClear),
                     ],
                   ],
                 ),
@@ -324,36 +396,47 @@ class _TicketsLoadResult {
 }
 
 class _TicketProgressPreview extends StatelessWidget {
-  const _TicketProgressPreview({required this.progress});
+  const _TicketProgressPreview({required this.progress, required this.onClear});
 
   final TicketTestResult progress;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final unanswered = (progress.total - progress.correct - progress.wrong)
-        .clamp(0, progress.total)
-        .toInt();
     final percent = progress.total <= 0 ? 0 : progress.percent.clamp(0, 100);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '${progress.correct} ${strings.t('correct_short')} · ${progress.wrong} ${strings.t('wrong_short')} · $unanswered ${strings.t('unanswered_short')}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 11.5,
-            height: 1.25,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textMuted,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                strings
+                    .t('last_result')
+                    .replaceFirst('{correct}', '${progress.correct}')
+                    .replaceFirst('{wrong}', '${progress.wrong}'),
+                style: TextStyle(fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+              ),
+            ),
+            InkWell(
+              onTap: onClear,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  strings.t('clear'),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.danger),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: LinearProgressIndicator(
-            minHeight: 7,
+            minHeight: 5,
             value: percent / 100,
             backgroundColor: AppColors.surfaceSoft,
             valueColor: AlwaysStoppedAnimation<Color>(

@@ -414,6 +414,83 @@ class ApiClient {
     }
   }
 
+  /// Biletlardagi oxirgi natijalar (sayt bilan umumiy). Server javob bermasa `null`.
+  static Future<Map<String, ({int correct, int wrong, int total})>?> ticketResults(String accessToken) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$apiBaseUrl/api/tickets?lite=1'), headers: _jsonHeaders(accessToken: accessToken))
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode >= 400) return null;
+      final results = <String, ({int correct, int wrong, int total})>{};
+      for (final ticket in _mapsFromJsonList(_decodeBody(response)['tickets'])) {
+        final result = ticket['result'];
+        if (result is! Map) continue;
+        results[ticket['id'].toString()] = (
+          correct: (result['correct'] as num?)?.toInt() ?? 0,
+          wrong: (result['wrong'] as num?)?.toInt() ?? 0,
+          total: (result['total'] as num?)?.toInt() ?? 0,
+        );
+      }
+      return results;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> saveTicketResult({
+    required String accessToken,
+    required String ticketId,
+    required Map<String, int> answers,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$apiBaseUrl/api/ticket-results/$ticketId'),
+            headers: _jsonHeaders(accessToken: accessToken),
+            body: jsonEncode({'answers': answers}),
+          )
+          .timeout(const Duration(seconds: 4));
+      return response.statusCode < 400;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// [ticketId] berilmasa hamma biletlar natijasi o'chadi.
+  static Future<void> clearTicketResults({required String accessToken, String? ticketId}) async {
+    final path = ticketId == null ? '/api/ticket-results' : '/api/ticket-results/$ticketId';
+    final response = await http.delete(Uri.parse('$apiBaseUrl$path'), headers: _jsonHeaders(accessToken: accessToken));
+    if (response.statusCode >= 400) {
+      throw ApiException(response.statusCode, _decodeBody(response)['error']?.toString() ?? 'Natija o‘chirilmadi');
+    }
+  }
+
+  /// Yo'l belgilari: `{groups, signs}`. Internet bo'lmasa oxirgi saqlangan nusxa.
+  static Future<Map<String, List<Map<String, dynamic>>>> roadSigns(String accessToken) async {
+    final lang = _langParam();
+    try {
+      final response = await http.get(_uri('/api/road-signs'), headers: _jsonHeaders(accessToken: accessToken));
+      final body = _decodeBody(response);
+      if (response.statusCode >= 400) {
+        throw ApiException(response.statusCode, body['error']?.toString() ?? 'Belgilar yuklanmadi');
+      }
+      final result = <String, List<Map<String, dynamic>>>{
+        for (final key in const ['groups', 'signs']) key: _mapsFromJsonList(body[key]),
+      };
+      for (final entry in result.entries) {
+        if (entry.value.isNotEmpty) {
+          await OfflineCacheStore.saveQuestions(kind: 'road_signs', id: entry.key, lang: lang, questions: entry.value);
+        }
+      }
+      return result;
+    } on SocketException {
+      final groups = await OfflineCacheStore.loadQuestions(kind: 'road_signs', id: 'groups', lang: lang);
+      final signs = await OfflineCacheStore.loadQuestions(kind: 'road_signs', id: 'signs', lang: lang);
+      if (groups == null || signs == null) rethrow;
+      return {'groups': groups, 'signs': signs};
+    }
+  }
+
   static Future<List<TicketSummary>> customTests(String accessToken) async {
     final lang = _langParam();
     try {

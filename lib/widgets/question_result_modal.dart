@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
 import '../l10n/app_strings.dart';
+import 'celebration.dart';
+
+enum ResultCelebration { ticket, exam }
 
 Future<void> showQuestionResultModal({
   required BuildContext context,
@@ -15,10 +18,12 @@ Future<void> showQuestionResultModal({
   required int percent,
   required FutureOr<void> Function() onClose,
   bool popPageOnClose = false,
+  ResultCelebration? celebration,
 }) {
   final strings = AppStrings.of(context);
   final pageContext = context;
-  return showModalBottomSheet<void>(
+  final celebrate = celebration != null && shouldCelebrate(correct, total);
+  final sheet = showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: false,
@@ -34,7 +39,8 @@ Future<void> showQuestionResultModal({
             color: AppColors.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           ),
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -49,6 +55,7 @@ Future<void> showQuestionResultModal({
                 ),
               ),
               const SizedBox(height: 16),
+              if (celebrate) CelebrationBanner(exam: celebration == ResultCelebration.exam),
               Text(
                 strings.t('result_title'),
                 style: TextStyle(
@@ -76,22 +83,22 @@ Future<void> showQuestionResultModal({
                           label: strings.t('result_correct_count'),
                           value: '$correct',
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         _ResultRow(
                           label: strings.t('result_wrong_count'),
                           value: '$wrong',
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         _ResultRow(
                           label: strings.t('result_total_count'),
                           value: '$total',
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         _ResultRow(
                           label: strings.t('result_unanswered_count'),
                           value: '$unanswered',
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         _ResultRow(
                           label: strings.t('result_percent'),
                           value: '$percent%',
@@ -118,10 +125,14 @@ Future<void> showQuestionResultModal({
               ),
             ],
           ),
+          ),
         ),
       );
     },
   );
+  // Effekt oynadan keyin qo'shiladi — uning ustida ko'rinishi uchun.
+  if (celebrate) showCelebrationEffects(context);
+  return sheet;
 }
 
 class _ResultRow extends StatelessWidget {
@@ -134,7 +145,7 @@ class _ResultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(16),

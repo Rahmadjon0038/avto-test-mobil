@@ -16,6 +16,8 @@ import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_result_modal.dart';
 import '../widgets/question_swipe_detector.dart';
+import '../widgets/test_metrics.dart';
+import '../widgets/two_step_confirm.dart';
 
 class TopicTestPage extends StatefulWidget {
   const TopicTestPage({
@@ -34,6 +36,7 @@ class TopicTestPage extends StatefulWidget {
 }
 
 class _TopicTestPageState extends State<TopicTestPage> {
+  final TwoStepConfirm _twoStep = TwoStepConfirm();
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late Future<List<TopicQuestion>> _questionsFuture;
   final List<int?> _answers = <int?>[];
@@ -153,7 +156,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
               ? () => _showLockedRestartModal()
               : _goToPreviousQuestion,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(TestMetrics.pagePadding),
             child: FutureBuilder<List<TopicQuestion>>(
               future: _questionsFuture,
               builder: (context, snapshot) {
@@ -204,8 +207,8 @@ class _TopicTestPageState extends State<TopicTestPage> {
                             onTap: () => Navigator.of(context).pop(),
                             customBorder: const CircleBorder(),
                             child: const SizedBox(
-                              width: 46,
-                              height: 46,
+                              width: TestMetrics.headerButton,
+                              height: TestMetrics.headerButton,
                               child: Icon(Icons.arrow_back_rounded),
                             ),
                           ),
@@ -255,7 +258,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
                     Expanded(
                       child: SingleChildScrollView(
                         controller: _scrollController,
@@ -281,14 +284,14 @@ class _TopicTestPageState extends State<TopicTestPage> {
                                 _scrollCurrentQuestionIntoView();
                               },
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 8),
                             Container(
                               key: _questionCardKey,
                               width: double.infinity,
-                              padding: const EdgeInsets.all(18),
+                              padding: const EdgeInsets.all(TestMetrics.cardPadding),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(22),
+                                borderRadius: BorderRadius.circular(TestMetrics.cardRadius),
                                 border: Border.all(
                                   color: AppColors.border.withValues(
                                     alpha: 0.72,
@@ -314,7 +317,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
                                       color: AppColors.text,
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 8),
                                   GestureDetector(
                                     onTap: () => _openImagePreview(
                                       _questionImageUrl(question),
@@ -327,12 +330,15 @@ class _TopicTestPageState extends State<TopicTestPage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 8),
                             ...List.generate(question.options.length, (index) {
                               final selected = _selectedIndex == index;
                               final isCorrect = index == question.correctIndex;
                               final showResult = _selectedIndex != null;
-                              final backgroundColor = showResult
+                              final pending = _twoStep.isPending('${question.id}:$index');
+                              final backgroundColor = pending
+                                  ? TwoStepConfirm.pendingBackground
+                                  : showResult
                                   ? isCorrect
                                         ? const Color(0xFFCFF0D9)
                                         : selected
@@ -341,7 +347,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
                                   : selected
                                   ? AppColors.surfaceTint
                                   : AppColors.surface;
-                              final borderColor = showResult
+                              final borderColor = pending ? TwoStepConfirm.pendingBorder : showResult
                                   ? isCorrect
                                         ? const Color(0xFF6CBF86)
                                         : selected
@@ -354,15 +360,20 @@ class _TopicTestPageState extends State<TopicTestPage> {
                                   : AppColors.border.withValues(alpha: 0.72);
 
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.only(bottom: TestMetrics.optionGap),
                                 child: Material(
                                   color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(18),
+                                  borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                   child: InkWell(
                                     onTap: locked
                                         ? () => _showLockedRestartModal()
                                         : _selectedIndex == null
                                         ? () {
+                                            if (!_twoStep.tap('${question.id}:$index')) {
+ setState(() {});
+ return;
+ }
+
                                             setState(() {
                                               _selectedIndex = index;
                                             });
@@ -373,25 +384,22 @@ class _TopicTestPageState extends State<TopicTestPage> {
                                             }
                                           }
                                         : null,
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                     child: AnimatedContainer(
                                       duration: const Duration(
                                         milliseconds: 180,
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 15,
-                                      ),
+                                      padding: TestMetrics.optionPadding,
                                       decoration: BoxDecoration(
                                         color: backgroundColor,
-                                        borderRadius: BorderRadius.circular(18),
+                                        borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                         border: Border.all(color: borderColor),
                                       ),
                                       child: Row(
                                         children: [
                                           Container(
-                                            width: 28,
-                                            height: 28,
+                                            width: TestMetrics.optionBadge,
+                                            height: TestMetrics.optionBadge,
                                             decoration: BoxDecoration(
                                               color: showResult && isCorrect
                                                   ? const Color(0xFF21A65B)
@@ -422,7 +430,9 @@ class _TopicTestPageState extends State<TopicTestPage> {
                                                 fontSize: 13.5,
                                                 height: 1.3,
                                                 fontWeight: FontWeight.w600,
-                                                color: showResult && isCorrect
+                                                color: pending
+? TwoStepConfirm.pendingText
+: showResult && isCorrect
                                                     ? const Color(0xFF178343)
                                                     : showResult && selected
                                                     ? const Color(0xFFD64545)
@@ -486,17 +496,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
   }
 
   Widget _buildQuestionImage(TopicQuestion question) {
-    final imageUrl = _questionImageUrl(question);
-    if (imageUrl == 'assets/default.png') {
-      return Image.asset(
-        imageUrl,
-        width: double.infinity,
-        fit: BoxFit.fitWidth,
-        alignment: Alignment.center,
-      );
-    }
-
-    return QuestionNetworkImage(rawImage: imageUrl, width: double.infinity, height: 120, fit: BoxFit.fitWidth);
+    return TestQuestionImage(imageUrl: _questionImageUrl(question));
   }
 
   int? _answerFor(int index) {
@@ -812,7 +812,7 @@ class _QuestionNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 42,
+      height: TestMetrics.navigatorHeight,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -845,8 +845,8 @@ class _QuestionNavigator extends StatelessWidget {
               onTap: () => onTap(index),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                width: 34,
-                height: 34,
+                width: TestMetrics.navigatorItem,
+                height: TestMetrics.navigatorItem,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: backgroundColor,

@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_colors.dart';
 import '../l10n/app_strings.dart';
+import '../widgets/ui_scale.dart';
+import 'app_prefs.dart';
 
 class QuestionPageSettings {
   const QuestionPageSettings({
@@ -84,7 +86,8 @@ Future<void> showQuestionPageSettingsSheet({
               ),
             ],
           ),
-          child: StatefulBuilder(
+          child: SingleChildScrollView(
+            child: StatefulBuilder(
             builder: (context, setModalState) {
               Future<void> updateShuffle(bool value) async {
                 setModalState(() {
@@ -168,6 +171,34 @@ Future<void> showQuestionPageSettingsSheet({
                             color: AppColors.border.withValues(alpha: 0.55),
                           ),
                         ],
+                        ValueListenableBuilder<bool>(
+                          valueListenable: AppPrefs.confirmTwice,
+                          builder: (context, confirmTwice, _) => SwitchListTile.adaptive(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            title: Text(
+                              strings.t('confirm_twice_title'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.text,
+                              ),
+                            ),
+                            subtitle: Text(
+                              strings.t('confirm_twice_subtitle'),
+                              style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                            ),
+                            value: confirmTwice,
+                            onChanged: AppPrefs.setConfirmTwice,
+                          ),
+                        ),
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: AppColors.border.withValues(alpha: 0.55),
+                        ),
                         SwitchListTile.adaptive(
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -195,6 +226,8 @@ Future<void> showQuestionPageSettingsSheet({
                     ),
                   ),
                   const SizedBox(height: 14),
+                  const UiScalePicker(),
+                  const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
@@ -206,6 +239,7 @@ Future<void> showQuestionPageSettingsSheet({
                 ],
               );
             },
+          ),
           ),
         ),
       );

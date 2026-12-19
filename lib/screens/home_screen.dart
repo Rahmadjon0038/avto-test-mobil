@@ -17,6 +17,14 @@ import 'topics_page.dart';
 import 'marathon_page.dart';
 import 'videos_page.dart';
 import '../widgets/top_bar.dart';
+import '../widgets/social_links.dart';
+import '../widgets/ui_scale.dart';
+import 'theory/centers_page.dart';
+import 'theory/cheatsheets_page.dart';
+import 'theory/fines_page.dart';
+import 'theory/road_signs_page.dart';
+import 'theory/rules_page.dart';
+import 'theory/theory_common.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -30,6 +38,7 @@ class HomeScreen extends StatelessWidget {
     required this.onThemeModeChanged,
     required this.onLanguageChanged,
     this.showVideoLessons = true,
+    this.socialLinks = SocialLink.defaults,
   });
 
   final AuthSession session;
@@ -41,6 +50,7 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<String> onLanguageChanged;
   final bool showVideoLessons;
+  final List<SocialLink> socialLinks;
 
   @override
   Widget build(BuildContext context) {
@@ -318,7 +328,7 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 ],
                 Column(
                   children: [
@@ -335,7 +345,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.receipt_long_rounded,
                       iconColor: const Color(0xFF34C759),
@@ -349,7 +359,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.local_fire_department_rounded,
                       iconColor: const Color(0xFFFF6B35),
@@ -363,7 +373,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.tune_rounded,
                       iconColor: const Color(0xFF8E6BFF),
@@ -377,7 +387,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.close_rounded,
                       iconColor: const Color(0xFFEE5A73),
@@ -391,7 +401,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.menu_book_rounded,
                       iconColor: const Color(0xFFF5A623),
@@ -405,7 +415,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.check_circle_rounded,
                       iconColor: const Color(0xFF2BBE8A),
@@ -422,7 +432,9 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const _SocialFooter(),
+                _TheorySection(session: session, onSessionUpdated: onSessionUpdated),
+                const SizedBox(height: 16),
+                SocialLinksRow(links: socialLinks),
               ],
             ),
           ),
@@ -745,6 +757,8 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    const UiScalePicker(),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
@@ -1011,6 +1025,91 @@ class _MiniCountChip extends StatelessWidget {
   }
 }
 
+/// Saytdagi "Nazariya" bo'limlari va imtihon markazlari.
+class _TheorySection extends StatelessWidget {
+  const _TheorySection({required this.session, required this.onSessionUpdated});
+
+  final AuthSession session;
+  final ValueChanged<AuthSession>? onSessionUpdated;
+
+  @override
+  Widget build(BuildContext context) {
+    AppStrings.of(context); // til o'zgarsa qayta chizilsin
+    void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+    Widget tile(IconData icon, Color color, String key, Widget page) => Expanded(
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => open(page),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: color, size: 21),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    tr(key),
+                    maxLines: 2,
+                    style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.text),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(tr('home.theoryTitle'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.text)),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            tile(Icons.menu_book_rounded, const Color(0xFF10B981), 'home.rulesTitle', const RulesPage()),
+            const SizedBox(width: 8),
+            tile(
+              Icons.signpost_rounded,
+              const Color(0xFFF43F5E),
+              'home.roadSignsTitle',
+              RoadSignsPage(session: session, onSessionUpdated: onSessionUpdated),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            tile(Icons.balance_rounded, const Color(0xFF8B5CF6), 'home.finesTitle', const FinesPage()),
+            const SizedBox(width: 8),
+            tile(Icons.bolt_rounded, const Color(0xFFF59E0B), 'home.cheatsTitle', const CheatsheetsPage()),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _SectionCard(
+          icon: Icons.location_on_rounded,
+          iconColor: const Color(0xFF0EA5E9),
+          title: tr('home.centersTitle'),
+          onTap: () => open(const CentersPage()),
+        ),
+      ],
+    );
+  }
+}
+
 class _SectionCard extends StatelessWidget {
   const _SectionCard({
     required this.icon,
@@ -1083,80 +1182,6 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
-class _SocialFooter extends StatelessWidget {
-  const _SocialFooter();
-
-  Future<void> _openLink(String url) async {
-    final uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      throw Exception('Link ochilmadi');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceSoft : AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark
-              ? AppColors.border.withValues(alpha: 0.95)
-              : AppColors.border.withValues(alpha: 0.72),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 14,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Expanded(
-                child: _SocialIconButton(
-                  icon: Icons.camera_alt_rounded,
-                  label: 'Instagram',
-                  color: const Color(0xFFE1306C),
-                  onTap: () => _openLink(
-                    'https://www.instagram.com/reel/DZZ3X7agYDW/',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SocialIconButton(
-                  icon: Icons.send_rounded,
-                  label: 'Telegram',
-                  color: const Color(0xFF2AABEE),
-                  onTap: () => _openLink('https://t.me/JURABEK_AUTOTEACHER'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: _SocialIconButton(
-              icon: Icons.camera_alt_rounded,
-              label: 'Instagram',
-              color: const Color(0xFFC13584),
-              onTap: () => _openLink('https://www.instagram.com/topshirdi_uz/'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _LanguageOption extends StatelessWidget {
   const _LanguageOption({
     required this.label,
@@ -1212,61 +1237,6 @@ class _LanguageOption extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: AppColors.text,
                   ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SocialIconButton extends StatelessWidget {
-  const _SocialIconButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isDark ? AppColors.surfaceSoft : AppColors.surface;
-    final borderColor = isDark
-        ? AppColors.border.withValues(alpha: 0.95)
-        : color.withValues(alpha: 0.18);
-    final foregroundColor = isDark ? AppColors.text : color;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 15, color: foregroundColor),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: foregroundColor,
                 ),
               ),
             ],
