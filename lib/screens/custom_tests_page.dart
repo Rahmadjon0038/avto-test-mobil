@@ -47,7 +47,7 @@ class _CustomTestsPageState extends State<CustomTestsPage> {
   Future<List<_CustomTestCardData>> _loadTickets() async {
     try {
       final tickets = await ApiClient.customTests(_accessToken);
-      return _loadTicketsWithProgress(tickets, _accessToken);
+      return await _loadTicketsWithProgress(tickets, _accessToken);
     } on ApiException catch (error) {
       if (error.statusCode != 401 ||
           widget.session.refreshToken == null ||

@@ -30,6 +30,7 @@ class HomeScreen extends StatelessWidget {
     required this.onThemeModeChanged,
     required this.onLanguageChanged,
     this.showVideoLessons = true,
+    this.showAccountActions = true,
   });
 
   final AuthSession session;
@@ -41,6 +42,7 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<String> onLanguageChanged;
   final bool showVideoLessons;
+  final bool showAccountActions;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +170,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (showAccountActions) ...[
                       const SizedBox(width: 8),
                       Container(
                         width: 42,
@@ -210,6 +213,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      ],
                     ],
                   ),
                 ),

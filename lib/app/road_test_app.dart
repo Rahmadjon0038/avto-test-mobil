@@ -14,7 +14,6 @@ import '../models/auth_session.dart';
 import '../screens/auth_page.dart';
 import '../screens/home_screen.dart';
 import '../screens/language_selection_page.dart';
-import '../screens/phone_login_screen.dart';
 import '../screens/splash_screen.dart';
 import '../services/api_client.dart';
 import '../services/bootstrap_store.dart';
@@ -104,6 +103,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     });
 
     await _restoreStoredSession();
+    if (_session == null) await _activateGuestSession();
     if (!mounted) return;
     setState(() => _loading = false);
     _startBootstrapRefreshTimer();
@@ -131,6 +131,23 @@ class _TopshirdiAppState extends State<TopshirdiApp>
       setState(() => _session = stored);
     } catch (_) {
       await _clearSession();
+    }
+  }
+
+  Future<bool> _activateGuestSession() async {
+    try {
+      final guestSession = await ApiClient.guestLogin();
+      await _saveSession(guestSession);
+      if (mounted) {
+        setState(() {
+          _session = guestSession;
+          _offline = false;
+        });
+      }
+      return true;
+    } catch (_) {
+      if (mounted) setState(() => _offline = true);
+      return false;
     }
   }
 
@@ -162,9 +179,8 @@ class _TopshirdiAppState extends State<TopshirdiApp>
       if (error.statusCode == 401 || error.statusCode == 403) {
         await _clearSession();
         if (!mounted) return;
-        setState(() {
-          _session = null;
-        });
+        setState(() => _session = null);
+        await _activateGuestSession();
         return;
       }
 
@@ -597,11 +613,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
                 },
               )
             : _session == null
-            ? PhoneLoginScreen(
-                onAuthenticated: _handleAuthSuccess,
-                onOtherMethod: () => _openAuthPage(AuthMode.login),
-                onLanguageChanged: _setLanguage,
-              )
+            ? const SplashScreen()
             : HomeScreen(
                 session: _session!,
                 onLogout: _logout,
@@ -612,6 +624,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
                 onThemeModeChanged: _setThemeMode,
                 onLanguageChanged: _setLanguage,
                 showVideoLessons: _appConfig?.videoLessonsEnabled ?? true,
+                showAccountActions: false,
               ),
       ),
     );

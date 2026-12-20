@@ -215,6 +215,17 @@ class ApiClient {
     );
   }
 
+  static Future<AuthSession> guestLogin() async {
+    final response = await http
+        .post(
+          Uri.parse('$apiBaseUrl/api/auth/guest'),
+          headers: _jsonHeaders(),
+        )
+        .timeout(const Duration(seconds: 20));
+    final body = _telegramBody(response, 'Ilovani ochib bo‘lmadi');
+    return _sessionFromAuthResponse(response, body);
+  }
+
   static Future<AuthSession> googleLogin({required String idToken}) async {
     final response = await http
         .post(

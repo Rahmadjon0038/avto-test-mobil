@@ -194,7 +194,7 @@ class _MarathonPageState extends State<MarathonPage> {
             _accessToken = active.accessToken;
           });
           widget.onSessionUpdated?.call(active);
-          return _loadMoreBank();
+          return await _loadMoreBank();
         } on ApiException catch (_) {
           if (!mounted) return const <AnswerQuestion>[];
           setState(() {
