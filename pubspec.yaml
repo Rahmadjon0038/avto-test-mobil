@@ -34,6 +34,10 @@ dependency_overrides:
     path: ../third_party/record_linux
 
 flutter:
+  # google_sign_in_ios hozir CocoaPods orqali ulanadi; Flutter'ning avtomatik
+  # Swift Package Manager migratsiyasi modulni topolmay iOS buildni buzadi.
+  config:
+    enable-swift-package-manager: false
   uses-material-design: true
   assets:
     - assets/
