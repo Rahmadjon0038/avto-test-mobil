@@ -250,10 +250,10 @@ class _TicketCard extends StatelessWidget {
     final cardColor = locked ? AppColors.surfaceSoft : AppColors.surface;
     final iconBackground = locked
         ? AppColors.surfaceTint
-        : (isDark ? const Color(0xFF1A2740) : const Color(0xFFEAF1FF));
+        : AppColors.primary;
     final iconColor = locked
         ? AppColors.textSoft
-        : (isDark ? const Color(0xFF7DAEFF) : const Color(0xFF4C8DFF));
+        : Colors.white;
     final borderColor = locked
         ? AppColors.border.withValues(alpha: isDark ? 0.85 : 0.55)
         : AppColors.border.withValues(alpha: isDark ? 0.95 : 0.75);

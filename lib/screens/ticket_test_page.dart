@@ -18,6 +18,9 @@ import '../utils/friendly_error_message.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_swipe_detector.dart';
+import '../widgets/test_metrics.dart';
+import '../widgets/two_step_confirm.dart';
+import '../widgets/question_result_modal.dart';
 
 class TicketTestPage extends StatefulWidget {
   const TicketTestPage({
@@ -36,6 +39,7 @@ class TicketTestPage extends StatefulWidget {
 }
 
 class _TicketTestPageState extends State<TicketTestPage> {
+  final TwoStepConfirm _twoStep = TwoStepConfirm();
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late Future<List<TopicQuestion>> _questionsFuture;
   final List<int?> _answers = <int?>[];
@@ -276,7 +280,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
               ? () => _showLockedRestartModal()
               : _goToPreviousQuestion,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(TestMetrics.pagePadding),
             child: FutureBuilder<List<TopicQuestion>>(
               future: _questionsFuture,
               builder: (context, snapshot) {
@@ -328,8 +332,8 @@ class _TicketTestPageState extends State<TicketTestPage> {
                             onTap: () => Navigator.of(context).pop(),
                             customBorder: const CircleBorder(),
                             child: const SizedBox(
-                              width: 46,
-                              height: 46,
+                              width: TestMetrics.headerButton,
+                              height: TestMetrics.headerButton,
                               child: Icon(Icons.arrow_back_rounded),
                             ),
                           ),
@@ -387,7 +391,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
                     Expanded(
                       child: SingleChildScrollView(
                         controller: _scrollController,
@@ -414,14 +418,14 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                 _scrollCurrentQuestionIntoView();
                               },
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 8),
                             Container(
                               key: _questionCardKey,
                               width: double.infinity,
-                              padding: const EdgeInsets.all(18),
+                              padding: const EdgeInsets.all(TestMetrics.cardPadding),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(22),
+                                borderRadius: BorderRadius.circular(TestMetrics.cardRadius),
                                 border: Border.all(
                                   color: AppColors.border.withValues(
                                     alpha: 0.72,
@@ -447,7 +451,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                       color: AppColors.text,
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 8),
                                   GestureDetector(
                                     onTap: () => _openImagePreview(
                                       _questionImageUrl(question),
@@ -460,25 +464,28 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 8),
                             ...List.generate(question.options.length, (index) {
                               final selected = _selectedIndex == index;
                               final isCorrect = index == _displayIndexForCanonicalAnswer(question.correctIndex);
                               final showResult = _selectedIndex != null;
-                              final backgroundColor = showResult
+                              final pending = _twoStep.isPending('${question.id}:$index');
+                              final backgroundColor = pending
+                                  ? TwoStepConfirm.pendingBackground
+                                  : showResult
                                   ? isCorrect
-                                        ? const Color(0xFFCFF0D9)
+                                        ? AppColors.success
                                         : selected
-                                        ? const Color(0xFFF4C5C5)
+                                        ? AppColors.danger
                                         : AppColors.surface
                                   : selected
                                   ? AppColors.surfaceTint
                                   : AppColors.surface;
-                              final borderColor = showResult
+                              final borderColor = pending ? TwoStepConfirm.pendingBorder : showResult
                                   ? isCorrect
-                                        ? const Color(0xFF6CBF86)
+                                        ? AppColors.success
                                         : selected
-                                        ? const Color(0xFFDD6B6B)
+                                        ? AppColors.danger
                                         : AppColors.border.withValues(
                                             alpha: 0.72,
                                           )
@@ -487,16 +494,21 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                   : AppColors.border.withValues(alpha: 0.72);
 
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.only(bottom: TestMetrics.optionGap),
                                 child: Material(
                                   color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(18),
+                                  borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                   child: InkWell(
                                     onTap: locked
                                         ? () => _showLockedRestartModal()
                                         : _answerFor(_currentIndex) != null
                                         ? null
                                         : () {
+                                            if (!_twoStep.tap('${question.id}:$index')) {
+ setState(() {});
+ return;
+ }
+
                                             final canonicalIndex = _canonicalAnswerForDisplayIndex(index);
                                             if (canonicalIndex == null) return;
                                             setState(() {
@@ -511,31 +523,24 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                               _advanceToNextQuestion();
                                             }
                                           },
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                     child: AnimatedContainer(
                                       duration: const Duration(
                                         milliseconds: 180,
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 15,
-                                      ),
+                                      padding: TestMetrics.optionPadding,
                                       decoration: BoxDecoration(
                                         color: backgroundColor,
-                                        borderRadius: BorderRadius.circular(18),
+                                        borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                         border: Border.all(color: borderColor),
                                       ),
                                       child: Row(
                                         children: [
                                           Container(
-                                            width: 28,
-                                            height: 28,
+                                            width: TestMetrics.optionBadge,
+                                            height: TestMetrics.optionBadge,
                                             decoration: BoxDecoration(
-                                              color: showResult && isCorrect
-                                                  ? const Color(0xFF21A65B)
-                                                  : showResult && selected
-                                                  ? const Color(0xFFD64545)
-                                                  : AppColors.surfaceSoft,
+                                              color: showResult && (isCorrect || selected) ? Colors.white : AppColors.surfaceSoft,
                                               shape: BoxShape.circle,
                                             ),
                                             child: Icon(
@@ -545,11 +550,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                                   ? Icons.close_rounded
                                                   : Icons.circle_outlined,
                                               size: 16,
-                                              color:
-                                                  showResult &&
-                                                      (isCorrect || selected)
-                                                  ? Colors.white
-                                                  : AppColors.textSoft,
+                                              color: showResult && isCorrect ? AppColors.success : showResult && selected ? AppColors.danger : AppColors.textSoft,
                                             ),
                                           ),
                                           const SizedBox(width: 12),
@@ -560,11 +561,9 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                                 fontSize: 13.5,
                                                 height: 1.3,
                                                 fontWeight: FontWeight.w600,
-                                                color: showResult && isCorrect
-                                                    ? const Color(0xFF178343)
-                                                    : showResult && selected
-                                                    ? const Color(0xFFD64545)
-                                                    : AppColors.text,
+                                                color: pending
+? TwoStepConfirm.pendingText
+: showResult && (isCorrect || selected) ? Colors.white : AppColors.text,
                                               ),
                                             ),
                                           ),
@@ -624,27 +623,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
   }
 
   Widget _buildQuestionImage(TopicQuestion question) {
-    final imageUrl = _questionImageUrl(question);
-    const imageHeight = 220.0;
-    if (imageUrl == 'assets/default.png') {
-      return SizedBox(
-        width: double.infinity,
-        height: imageHeight,
-        child: Image.asset(
-          imageUrl,
-          width: double.infinity,
-          height: imageHeight,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-        ),
-      );
-    }
-
-    return SizedBox(
-      width: double.infinity,
-      height: imageHeight,
-      child: QuestionNetworkImage(rawImage: imageUrl, width: double.infinity, height: imageHeight, fit: BoxFit.cover),
-    );
+    return TestQuestionImage(imageUrl: _questionImageUrl(question));
   }
 
   int? _answerFor(int index) {
@@ -774,6 +753,12 @@ class _TicketTestPageState extends State<TicketTestPage> {
       completed: true,
       shuffleSeed: _shuffleQuestions ? _shuffleSeed : null,
     );
+    final synced = answered > 0 &&
+        await ApiClient.saveTicketResult(
+          accessToken: _accessToken,
+          ticketId: widget.ticket.id,
+          answers: _answersByQuestionId(questions),
+        );
     await TicketTestProgressStore.saveResult(
       ticketId: widget.ticket.id,
       draft: draft,
@@ -784,6 +769,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
         unanswered: unanswered,
         percent: percent,
         updatedAt: DateTime.now(),
+        synced: synced,
       ),
     );
     if (!_resultShown && mounted) {
@@ -918,103 +904,16 @@ class _TicketTestPageState extends State<TicketTestPage> {
     required int unanswered,
     required int percent,
   }) {
-    final pageContext = context;
-    return showModalBottomSheet<void>(
+    return showQuestionResultModal(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: false,
-      backgroundColor: Colors.transparent,
-      builder: (modalContext) {
-        return MediaQuery.removePadding(
-          context: modalContext,
-          removeBottom: true,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Natija',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.text,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ResultPieChart(
-                      correct: correct,
-                      wrong: wrong,
-                      total: total,
-                      unanswered: unanswered,
-                      percent: percent,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _ResultRow(
-                            label: 'To‘g‘ri javoblar',
-                            value: '$correct',
-                          ),
-                          const SizedBox(height: 10),
-                          _ResultRow(
-                            label: 'Noto‘g‘ri javoblar',
-                            value: '$wrong',
-                          ),
-                          const SizedBox(height: 10),
-                          _ResultRow(label: 'Jami savollar', value: '$total'),
-                          const SizedBox(height: 10),
-                          _ResultRow(
-                            label: 'Belgilanmagan',
-                            value: '$unanswered',
-                          ),
-                          const SizedBox(height: 10),
-                          _ResultRow(label: 'Foiz', value: '$percent%'),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: () {
-                      Navigator.of(modalContext).pop();
-                      if (pageContext.mounted) {
-                        Navigator.of(pageContext).pop(true);
-                      }
-                    },
-                    child: Text('Yopish'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+      correct: correct,
+      wrong: wrong,
+      total: total,
+      unanswered: unanswered,
+      percent: percent,
+      onClose: () {},
+      popPageOnClose: true,
+      celebration: ResultCelebration.ticket,
     );
   }
 
@@ -1095,7 +994,7 @@ class _QuestionNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 42,
+      height: TestMetrics.navigatorHeight,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -1108,18 +1007,18 @@ class _QuestionNavigator extends StatelessWidget {
           final isCorrect =
               answered && answeredStates[index] == correctAnswers[index];
           final backgroundColor = isCurrent
-              ? const Color(0xFF1F4FD0)
+              ? AppColors.primary
               : answered
               ? isCorrect
-                    ? const Color(0xFF21A65B)
-                    : const Color(0xFFD64545)
+                    ? AppColors.success
+                    : AppColors.danger
               : AppColors.surfaceSoft;
           final borderColor = isCurrent
               ? const Color(0xFF7FA6FF)
               : answered
               ? isCorrect
-                    ? const Color(0xFF5BC37E)
-                    : const Color(0xFFE06A6A)
+                    ? AppColors.success
+                    : AppColors.danger
               : AppColors.border.withValues(alpha: 0.85);
 
           return Material(
@@ -1128,8 +1027,8 @@ class _QuestionNavigator extends StatelessWidget {
               onTap: () => onTap(index),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                width: 34,
-                height: 34,
+                width: TestMetrics.navigatorItem,
+                height: TestMetrics.navigatorItem,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: backgroundColor,
@@ -1152,167 +1051,6 @@ class _QuestionNavigator extends StatelessWidget {
         },
       ),
     );
-  }
-}
-
-class _ResultRow extends StatelessWidget {
-  const _ResultRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMuted,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppColors.text,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class ResultPieChart extends StatelessWidget {
-  const ResultPieChart({
-    super.key,
-    required this.correct,
-    required this.wrong,
-    required this.total,
-    required this.unanswered,
-    required this.percent,
-  });
-
-  final int correct;
-  final int wrong;
-  final int total;
-  final int unanswered;
-  final int percent;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 138,
-      child: SizedBox(
-        width: 120,
-        height: 120,
-        child: CustomPaint(
-          painter: _ResultPiePainter(
-            correct: correct,
-            wrong: wrong,
-            unanswered: unanswered,
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$percent%',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.text,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'progress',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ResultPiePainter extends CustomPainter {
-  _ResultPiePainter({
-    required this.correct,
-    required this.wrong,
-    required this.unanswered,
-  });
-
-  final int correct;
-  final int wrong;
-  final int unanswered;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final total = correct + wrong + unanswered;
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2 - 6;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    final basePaint = Paint()
-      ..color = AppColors.surfaceSoft
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius, basePaint);
-
-    if (total <= 0) {
-      final emptyPaint = Paint()
-        ..color = AppColors.border
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 14
-        ..strokeCap = StrokeCap.round;
-      canvas.drawArc(rect, -math.pi / 2, math.pi * 2, false, emptyPaint);
-      return;
-    }
-
-    final segments = <({int value, Color color})>[
-      (value: correct, color: const Color(0xFF21A65B)),
-      (value: wrong, color: const Color(0xFFD64545)),
-      (value: unanswered, color: const Color(0xFFB5B8C0)),
-    ];
-
-    var start = -math.pi / 2;
-    for (final segment in segments) {
-      if (segment.value <= 0) continue;
-      final sweep = (segment.value / total) * math.pi * 2;
-      final paint = Paint()
-        ..color = segment.color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 14
-        ..strokeCap = StrokeCap.butt;
-      canvas.drawArc(rect, start, sweep, false, paint);
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ResultPiePainter oldDelegate) {
-    return oldDelegate.correct != correct ||
-        oldDelegate.wrong != wrong ||
-        oldDelegate.unanswered != unanswered;
   }
 }
 

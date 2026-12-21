@@ -10,6 +10,7 @@ class TicketTestResult {
     required this.unanswered,
     required this.percent,
     required this.updatedAt,
+    this.synced = false,
   });
 
   final int correct;
@@ -18,6 +19,9 @@ class TicketTestResult {
   final int unanswered;
   final int percent;
   final DateTime updatedAt;
+
+  /// Natija serverga yozilganmi (boshqa qurilmada tozalansa, bu yerda ham yo'qolishi uchun).
+  final bool synced;
 
   factory TicketTestResult.fromJson(Map<String, dynamic> json) {
     final total = (json['total'] as num?)?.toInt() ?? 0;
@@ -34,6 +38,7 @@ class TicketTestResult {
       updatedAt:
           DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
+      synced: json['synced'] == true,
     );
   }
 
@@ -45,6 +50,7 @@ class TicketTestResult {
       'unanswered': unanswered,
       'percent': percent,
       'updatedAt': updatedAt.toIso8601String(),
+      'synced': synced,
     };
   }
 }
@@ -188,6 +194,11 @@ class TicketTestProgressStore {
     if (!all.containsKey(ticketId)) return;
     all.remove(ticketId);
     await _writeAll(all);
+  }
+
+  static Future<void> clearAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_prefsKey);
   }
 
   static Future<void> _writeAll(Map<String, TicketTestProgress> values) async {

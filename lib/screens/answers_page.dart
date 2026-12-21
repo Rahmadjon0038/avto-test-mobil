@@ -536,16 +536,12 @@ class _AnswerCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: entry.key == question.correctIndex
-                      ? (AppColors.isDarkMode
-                            ? const Color(0xFF173523)
-                            : const Color(0xFFE8F6EC))
+                      ? AppColors.success
                       : AppColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: entry.key == question.correctIndex
-                        ? (AppColors.isDarkMode
-                              ? const Color(0xFF2F8A58)
-                              : const Color(0xFF86D39A))
+                        ? AppColors.success
                         : AppColors.border,
                   ),
                 ),
@@ -558,9 +554,7 @@ class _AnswerCard extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: entry.key == question.correctIndex
-                            ? (AppColors.isDarkMode
-                                  ? const Color(0xFF2FBF71)
-                                  : const Color(0xFF2FBF71))
+                            ? Colors.white
                             : AppColors.surface,
                         shape: BoxShape.circle,
                       ),
@@ -568,7 +562,7 @@ class _AnswerCard extends StatelessWidget {
                         String.fromCharCode(65 + entry.key),
                         style: TextStyle(
                           color: entry.key == question.correctIndex
-                              ? Colors.white
+                              ? AppColors.success
                               : AppColors.text.withValues(alpha: 0.7),
                           fontWeight: FontWeight.w800,
                           fontSize: 10,
@@ -584,9 +578,7 @@ class _AnswerCard extends StatelessWidget {
                           height: 1.2,
                           fontWeight: FontWeight.w700,
                           color: entry.key == question.correctIndex
-                              ? (AppColors.isDarkMode
-                                    ? const Color(0xFFB7F0C8)
-                                    : const Color(0xFF137A42))
+                              ? Colors.white
                               : AppColors.text,
                         ),
                       ),
@@ -596,7 +588,7 @@ class _AnswerCard extends StatelessWidget {
                         padding: EdgeInsets.only(left: 6, top: 1),
                         child: Icon(
                           Icons.check_circle_rounded,
-                          color: Color(0xFF2FBF71),
+                          color: Colors.white,
                           size: 16,
                         ),
                       ),

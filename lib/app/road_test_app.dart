@@ -17,6 +17,10 @@ import '../screens/home_screen.dart';
 import '../screens/language_selection_page.dart';
 import '../screens/phone_login_screen.dart';
 import '../screens/splash_screen.dart';
+import '../screens/theory/theory_common.dart';
+import '../services/app_prefs.dart';
+import '../widgets/social_links.dart';
+import '../widgets/ui_scale.dart';
 import '../services/api_client.dart';
 import '../services/bootstrap_store.dart';
 import '../services/offline_cache_store.dart';
@@ -93,6 +97,8 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     final cachedConfig = results[2] as AppBootstrapConfig?;
     final cachedManifest = results[3] as OfflineManifest?;
     _packageInfo = results[4] as PackageInfo?;
+    await AppPrefs.load();
+    await TheoryData.loadStrings();
     AppColors.setDarkMode(storedTheme == ThemeMode.dark);
     OfflineCacheStore.setAppConfig(cachedConfig);
     OfflineCacheStore.setOfflineManifest(cachedManifest);
@@ -632,6 +638,8 @@ class _TopshirdiAppState extends State<TopshirdiApp>
         navigatorKey: _navigatorKey,
         title: 'Topshirdi Mobil Ilova',
         themeMode: _themeMode,
+        // Foydalanuvchi tanlagan interfeys o'lchami butun ilovaga qo'llanadi.
+        builder: (context, child) => UiScale(child: child!),
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
         home: _loading
@@ -658,6 +666,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
                 onThemeModeChanged: _setThemeMode,
                 onLanguageChanged: _setLanguage,
                 showVideoLessons: _appConfig?.videoLessonsEnabled ?? true,
+                socialLinks: _appConfig?.socialLinks ?? SocialLink.defaults,
               ),
       ),
     );
@@ -778,9 +787,17 @@ class _OfflineScreen extends StatelessWidget {
 
 ThemeData _buildTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
+  // Tugmalar saytdagidek to'liq rangda: seed'dan chiqadigan xira (pastel) ranglar almashtiriladi.
   final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF007AFF),
+    seedColor: AppColors.primary,
     brightness: brightness,
+  ).copyWith(
+    primary: AppColors.primary,
+    onPrimary: Colors.white,
+    secondaryContainer: AppColors.primary,
+    onSecondaryContainer: Colors.white,
+    error: AppColors.danger,
+    onError: Colors.white,
   );
   final background = isDark ? const Color(0xFF0B1220) : const Color(0xFFF2F2F7);
   final surfaceSoft = isDark

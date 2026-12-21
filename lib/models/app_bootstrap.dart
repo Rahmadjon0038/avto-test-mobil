@@ -1,4 +1,5 @@
 import '../l10n/app_strings.dart';
+import '../widgets/social_links.dart';
 
 class AppWarningText {
   AppWarningText({
@@ -54,6 +55,7 @@ class AppBootstrapConfig {
     required this.videoPremiumRequired,
     required this.warning,
     this.videoLessonsEnabled = true,
+    this.socialLinks = SocialLink.defaults,
     this.updatedAt,
   });
 
@@ -70,6 +72,7 @@ class AppBootstrapConfig {
   final bool audioPremiumRequired;
   final bool videoPremiumRequired;
   final bool videoLessonsEnabled;
+  final List<SocialLink> socialLinks;
   final AppWarningText warning;
   final String? updatedAt;
 
@@ -96,6 +99,7 @@ class AppBootstrapConfig {
       audioPremiumRequired: json['audioPremiumRequired'] == true,
       videoPremiumRequired: json['videoPremiumRequired'] == true,
       videoLessonsEnabled: json['videoLessonsEnabled'] != false,
+      socialLinks: SocialLink.listFromJson(json['socialLinks']),
       warning: AppWarningText.fromJson(
         Map<String, dynamic>.from((json['warning'] ?? const {}) as Map),
       ),
@@ -126,6 +130,7 @@ class AppBootstrapConfig {
         'audioPremiumRequired': audioPremiumRequired,
         'videoPremiumRequired': videoPremiumRequired,
         'videoLessonsEnabled': videoLessonsEnabled,
+        'socialLinks': [for (final link in socialLinks) link.toJson()],
         'warning': warning.toJson(),
         'updatedAt': updatedAt,
       };

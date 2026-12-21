@@ -13,6 +13,10 @@ import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_result_modal.dart';
 import '../widgets/question_swipe_detector.dart';
+import '../services/question_page_settings_store.dart';
+import '../widgets/test_metrics.dart';
+import '../widgets/two_step_confirm.dart';
+import '../widgets/sheet_insets.dart';
 
 class ExamPage extends StatefulWidget {
   const ExamPage({super.key, required this.session, this.onSessionUpdated});
@@ -25,6 +29,8 @@ class ExamPage extends StatefulWidget {
 }
 
 class _ExamPageState extends State<ExamPage> {
+  final TwoStepConfirm _twoStep = TwoStepConfirm();
+  bool _autoAdvanceEnabled = true;
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late String _accessToken;
   final ScrollController _scrollController = ScrollController();
@@ -59,6 +65,9 @@ class _ExamPageState extends State<ExamPage> {
     super.initState();
     _accessToken = widget.session.accessToken;
     _languageCode = AppLanguageStore.currentCode;
+    QuestionPageSettingsStore.load().then((settings) {
+      if (mounted) setState(() => _autoAdvanceEnabled = settings.autoAdvance);
+    });
     _bootstrapExam();
   }
 
@@ -282,7 +291,7 @@ class _ExamPageState extends State<ExamPage> {
 
     _submitProgress(finalize: false);
 
-    if (_currentIndex < _questions.length - 1) {
+    if (_autoAdvanceEnabled && _currentIndex < _questions.length - 1) {
       _scheduleAutoNext(_currentIndex + 1);
     }
   }
@@ -374,6 +383,7 @@ class _ExamPageState extends State<ExamPage> {
       percent: percent,
       onClose: () async {},
       popPageOnClose: true,
+      celebration: ResultCelebration.exam,
     );
   }
 
@@ -390,7 +400,7 @@ class _ExamPageState extends State<ExamPage> {
           removeBottom: true,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+            padding: EdgeInsets.fromLTRB(18, 14, 18, sheetBottomInset(sheetContext)),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -476,17 +486,7 @@ class _ExamPageState extends State<ExamPage> {
   }
 
   Widget _buildQuestionImage(ExamQuestion question) {
-    final imageUrl = _questionImageUrl(question);
-    if (imageUrl == 'assets/default.png') {
-      return Image.asset(
-        imageUrl,
-        width: double.infinity,
-        fit: BoxFit.fitWidth,
-        alignment: Alignment.center,
-      );
-    }
-
-    return QuestionNetworkImage(rawImage: imageUrl, width: double.infinity, height: 120, fit: BoxFit.fitWidth);
+    return TestQuestionImage(imageUrl: _questionImageUrl(question));
   }
 
   Future<void> _openImagePreview(String imageUrl) {
@@ -563,7 +563,7 @@ class _ExamPageState extends State<ExamPage> {
               ? () => _showLockedRestartModal()
               : _goToPreviousQuestion,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(TestMetrics.pagePadding),
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _sessionExpired
@@ -592,8 +592,8 @@ class _ExamPageState extends State<ExamPage> {
                               onTap: () => Navigator.of(context).pop(),
                               customBorder: const CircleBorder(),
                               child: const SizedBox(
-                                width: 46,
-                                height: 46,
+                                width: TestMetrics.headerButton,
+                                height: TestMetrics.headerButton,
                                 child: Icon(Icons.arrow_back_rounded),
                               ),
                             ),
@@ -627,9 +627,30 @@ class _ExamPageState extends State<ExamPage> {
                           ),
                           const SizedBox(width: 10),
                           _TimerChip(secondsLeft: _secondsLeft),
+                          const SizedBox(width: 8),
+                          Material(
+                            color: AppColors.surface,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => showQuestionPageSettingsSheet(
+                                context: context,
+                                shuffleQuestions: false,
+                                autoAdvance: _autoAdvanceEnabled,
+                                showShuffleQuestions: false,
+                                onShuffleChanged: (_) {},
+                                onAutoAdvanceChanged: (value) => setState(() => _autoAdvanceEnabled = value),
+                              ),
+                              child: const SizedBox(
+                                width: TestMetrics.headerButton,
+                                height: TestMetrics.headerButton,
+                                child: Icon(Icons.settings_outlined, size: 21),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 10),
                       if (_completed || _expired)
                         Container(
                           width: double.infinity,
@@ -674,8 +695,6 @@ class _ExamPageState extends State<ExamPage> {
                                 child: FilledButton.tonal(
                                   onPressed: _restartExam,
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFFDCE9FF),
-                                    foregroundColor: const Color(0xFF0A4DB5),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
@@ -686,7 +705,7 @@ class _ExamPageState extends State<ExamPage> {
                             ],
                           ),
                         ),
-                      if (_completed || _expired) const SizedBox(height: 14),
+                      if (_completed || _expired) const SizedBox(height: 8),
                       Expanded(
                         child: question == null
                             ? const SizedBox.shrink()
@@ -699,7 +718,7 @@ class _ExamPageState extends State<ExamPage> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       SizedBox(
-                                        height: 42,
+                                        height: TestMetrics.navigatorHeight,
                                         child: ListView.separated(
                                           scrollDirection: Axis.horizontal,
                                           physics:
@@ -721,18 +740,18 @@ class _ExamPageState extends State<ExamPage> {
                                                     _questions[index]
                                                         .correctIndex;
                                             final backgroundColor = isCurrent
-                                                ? const Color(0xFF1F4FD0)
+                                                ? AppColors.primary
                                                 : answered
                                                 ? isCorrect
-                                                      ? const Color(0xFF21A65B)
-                                                      : const Color(0xFFD64545)
+                                                      ? AppColors.success
+                                                      : AppColors.danger
                                                 : AppColors.surfaceSoft;
                                             final borderColor = isCurrent
                                                 ? const Color(0xFF7FA6FF)
                                                 : answered
                                                 ? isCorrect
-                                                      ? const Color(0xFF5BC37E)
-                                                      : const Color(0xFFE06A6A)
+                                                      ? AppColors.success
+                                                      : AppColors.danger
                                                 : AppColors.border.withValues(
                                                     alpha: 0.85,
                                                   );
@@ -752,8 +771,8 @@ class _ExamPageState extends State<ExamPage> {
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                                 child: Container(
-                                                  width: 34,
-                                                  height: 34,
+                                                  width: TestMetrics.navigatorItem,
+                                                  height: TestMetrics.navigatorItem,
                                                   alignment: Alignment.center,
                                                   decoration: BoxDecoration(
                                                     color: backgroundColor,
@@ -784,16 +803,14 @@ class _ExamPageState extends State<ExamPage> {
                                           },
                                         ),
                                       ),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 8),
                                       Container(
                                         key: _questionCardKey,
                                         width: double.infinity,
-                                        padding: const EdgeInsets.all(18),
+                                        padding: const EdgeInsets.all(TestMetrics.cardPadding),
                                         decoration: BoxDecoration(
                                           color: AppColors.surface,
-                                          borderRadius: BorderRadius.circular(
-                                            22,
-                                          ),
+                                          borderRadius: BorderRadius.circular(TestMetrics.cardRadius),
                                           border: Border.all(
                                             color: AppColors.border.withValues(
                                               alpha: 0.72,
@@ -820,7 +837,7 @@ class _ExamPageState extends State<ExamPage> {
                                                 color: AppColors.text,
                                               ),
                                             ),
-                                            const SizedBox(height: 14),
+                                            const SizedBox(height: 8),
                                             GestureDetector(
                                               onTap: () => _openImagePreview(
                                                 _questionImageUrl(question),
@@ -836,7 +853,7 @@ class _ExamPageState extends State<ExamPage> {
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 8),
                                       ...List.generate(question.options.length, (
                                         index,
                                       ) {
@@ -847,20 +864,23 @@ class _ExamPageState extends State<ExamPage> {
                                         final showResult = _answers.containsKey(
                                           question.id,
                                         );
-                                        final backgroundColor = showResult
+                                        final pending = _twoStep.isPending('${question.id}:$index');
+                                        final backgroundColor = pending
+                                            ? TwoStepConfirm.pendingBackground
+                                            : showResult
                                             ? isCorrect
-                                                  ? const Color(0xFFCFF0D9)
+                                                  ? AppColors.success
                                                   : selected
-                                                  ? const Color(0xFFF4C5C5)
+                                                  ? AppColors.danger
                                                   : AppColors.surface
                                             : selected
                                             ? AppColors.surfaceTint
                                             : AppColors.surface;
-                                        final borderColor = showResult
+                                        final borderColor = pending ? TwoStepConfirm.pendingBorder : showResult
                                             ? isCorrect
-                                                  ? const Color(0xFF6CBF86)
+                                                  ? AppColors.success
                                                   : selected
-                                                  ? const Color(0xFFDD6B6B)
+                                                  ? AppColors.danger
                                                   : AppColors.border.withValues(
                                                       alpha: 0.72,
                                                     )
@@ -873,39 +893,35 @@ class _ExamPageState extends State<ExamPage> {
                                               );
 
                                         return Padding(
-                                          padding: const EdgeInsets.only(
-                                            bottom: 10,
-                                          ),
+                                          padding: const EdgeInsets.only(bottom: TestMetrics.optionGap),
                                           child: Material(
                                             color: AppColors.surface,
-                                            borderRadius: BorderRadius.circular(
-                                              18,
-                                            ),
+                                            borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                             child: InkWell(
                                               onTap: locked
                                                   ? () =>
                                                         _showLockedRestartModal()
                                                   : _submitting
                                                   ? null
-                                                  : () => _saveAnswer(
-                                                      _currentIndex,
-                                                      index,
-                                                    ),
+                                                  : () {
+if (!_twoStep.tap('${question.id}:$index')) {
+ setState(() {});
+ return;
+ }
+_saveAnswer(_currentIndex, index);
+},
                                               borderRadius:
-                                                  BorderRadius.circular(18),
+                                                  BorderRadius.circular(TestMetrics.optionRadius),
                                               child: AnimatedContainer(
                                                 duration: const Duration(
                                                   milliseconds: 180,
                                                 ),
                                                 padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 16,
-                                                      vertical: 15,
-                                                    ),
+                                                    TestMetrics.optionPadding,
                                                 decoration: BoxDecoration(
                                                   color: backgroundColor,
                                                   borderRadius:
-                                                      BorderRadius.circular(18),
+                                                      BorderRadius.circular(TestMetrics.optionRadius),
                                                   border: Border.all(
                                                     color: borderColor,
                                                   ),
@@ -913,43 +929,29 @@ class _ExamPageState extends State<ExamPage> {
                                                 child: Row(
                                                   children: [
                                                     Container(
-                                                      width: 28,
-                                                      height: 28,
+                                                      width: TestMetrics.optionBadge,
+                                                      height: TestMetrics.optionBadge,
                                                       decoration: BoxDecoration(
                                                         color:
-                                                            showResult &&
-                                                                isCorrect
-                                                            ? const Color(
-                                                                0xFF21A65B,
-                                                              )
-                                                            : showResult &&
-                                                                  selected
-                                                            ? const Color(
-                                                                0xFFD64545,
-                                                              )
-                                                            : AppColors
-                                                                  .surfaceSoft,
+                                                            showResult && (isCorrect || selected) ? Colors.white : AppColors.surfaceSoft,
                                                         shape: BoxShape.circle,
                                                       ),
-                                                      child: Icon(
-                                                        showResult && isCorrect
-                                                            ? Icons
-                                                                  .check_rounded
-                                                            : showResult &&
-                                                                  selected
-                                                            ? Icons
-                                                                  .close_rounded
-                                                            : Icons
-                                                                  .circle_outlined,
-                                                        size: 16,
-                                                        color:
-                                                            showResult &&
-                                                                (isCorrect ||
-                                                                    selected)
-                                                            ? Colors.white
-                                                            : AppColors
-                                                                  .textSoft,
-                                                      ),
+                                                      child: showResult && (isCorrect || selected)
+                                                            ? Icon(
+                                                                isCorrect ? Icons.check_rounded : Icons.close_rounded,
+                                                                size: 16,
+                                                                color: isCorrect ? AppColors.success : AppColors.danger,
+                                                              )
+                                                            : Center(
+                                                                child: Text(
+                                                                  'F${index + 1}',
+                                                                  style: TextStyle(
+                                                                    fontSize: 10.5,
+                                                                    fontWeight: FontWeight.w900,
+                                                                    color: AppColors.textMuted,
+                                                                  ),
+                                                                ),
+                                                              ),
                                                     ),
                                                     const SizedBox(width: 12),
                                                     Expanded(
@@ -961,17 +963,9 @@ class _ExamPageState extends State<ExamPage> {
                                                           fontWeight:
                                                               FontWeight.w600,
                                                           color:
-                                                              showResult &&
-                                                                  isCorrect
-                                                              ? const Color(
-                                                                  0xFF178343,
-                                                                )
-                                                              : showResult &&
-                                                                    selected
-                                                              ? const Color(
-                                                                  0xFFD64545,
-                                                                )
-                                                              : AppColors.text,
+                                                              pending
+? TwoStepConfirm.pendingText
+: showResult && (isCorrect || selected) ? Colors.white : AppColors.text,
                                                         ),
                                                       ),
                                                     ),

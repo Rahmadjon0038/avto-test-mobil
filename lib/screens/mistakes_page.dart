@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
-import '../core/media_urls.dart';
 import '../models/auth_session.dart';
 import '../models/mistake_question.dart';
 import '../l10n/app_strings.dart';
@@ -13,7 +12,8 @@ import '../utils/friendly_error_message.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_result_modal.dart';
 import '../widgets/question_swipe_detector.dart';
-import '../widgets/question_network_image.dart';
+import '../widgets/test_metrics.dart';
+import '../widgets/two_step_confirm.dart';
 
 class MistakesPage extends StatefulWidget {
   const MistakesPage({super.key, required this.session, this.onSessionUpdated});
@@ -26,6 +26,7 @@ class MistakesPage extends StatefulWidget {
 }
 
 class _MistakesPageState extends State<MistakesPage> {
+  final TwoStepConfirm _twoStep = TwoStepConfirm();
   late Future<List<MistakeQuestion>> _mistakesFuture;
   final Map<String, int> _answers = <String, int>{};
   int _currentIndex = 0;
@@ -151,7 +152,7 @@ class _MistakesPageState extends State<MistakesPage> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(TestMetrics.pagePadding),
           child: FutureBuilder<List<MistakeQuestion>>(
             future: _mistakesFuture,
             builder: (context, snapshot) {
@@ -331,10 +332,18 @@ class _MistakesPageState extends State<MistakesPage> {
                     key: _questionCardKey,
                     question: currentQuestion,
                     selectedIndex: selected,
+                    pendingIndex: List<int>.generate(currentQuestion.options.length, (i) => i)
+                        .where((i) => _twoStep.isPending('${currentQuestion.id}:$i'))
+                        .firstOrNull,
                     onDeleteTap: () => _hideMistake(currentQuestion, questions),
                     onSelect: (index) {
                       if (_practiceFinished) {
                         _showLockedRestartModal();
+                        return;
+                      }
+                      if (_answers[currentQuestion.id] == null &&
+                          !_twoStep.tap('${currentQuestion.id}:$index')) {
+                        setState(() {});
                         return;
                       }
                       setState(() {
@@ -522,8 +531,8 @@ class _Header extends StatelessWidget {
             onTap: onBack,
             customBorder: const CircleBorder(),
             child: SizedBox(
-              width: 46,
-              height: 46,
+              width: TestMetrics.headerButton,
+              height: TestMetrics.headerButton,
               child: Icon(Icons.arrow_back_rounded, color: AppColors.text),
             ),
           ),
@@ -549,8 +558,8 @@ class _Header extends StatelessWidget {
             onTap: onSettings,
             customBorder: const CircleBorder(),
             child: SizedBox(
-              width: 46,
-              height: 46,
+              width: TestMetrics.headerButton,
+              height: TestMetrics.headerButton,
               child: Icon(
                 Icons.settings_outlined,
                 size: 22,
@@ -796,7 +805,9 @@ class _MistakeCard extends StatelessWidget {
               const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: _buildQuestionImage(question),
+                child: TestQuestionImage(
+                imageUrl: question.image.trim(),
+              ),
               ),
             ],
             const SizedBox(height: 10),
@@ -879,6 +890,7 @@ class _CompactOptionList extends StatelessWidget {
     required this.correctIndex,
     required this.interactive,
     this.onSelect,
+    this.pendingIndex,
   });
 
   final List<String> options;
@@ -886,6 +898,7 @@ class _CompactOptionList extends StatelessWidget {
   final int correctIndex;
   final bool interactive;
   final ValueChanged<int>? onSelect;
+  final int? pendingIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -901,6 +914,7 @@ class _CompactOptionList extends StatelessWidget {
               interactive: interactive,
               onTap: onSelect == null ? null : () => onSelect!(index),
               hasAnswered: selectedIndex != null,
+            pending: pendingIndex == index,
             ),
           );
         }
@@ -912,6 +926,7 @@ class _CompactOptionList extends StatelessWidget {
           interactive: interactive,
           onTap: onSelect == null ? null : () => onSelect!(index),
           hasAnswered: selectedIndex != null,
+        pending: pendingIndex == index,
         );
       }),
     );
@@ -926,6 +941,7 @@ class _CompactOptionListItem extends StatelessWidget {
     required this.interactive,
     required this.hasAnswered,
     this.onTap,
+    this.pending = false,
   });
 
   final String option;
@@ -933,34 +949,39 @@ class _CompactOptionListItem extends StatelessWidget {
   final bool correct;
   final bool interactive;
   final bool hasAnswered;
+  final bool pending;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final isDark = AppColors.isDarkMode;
-    final backgroundColor = hasAnswered
+    final backgroundColor = pending
+        ? TwoStepConfirm.pendingBackground
+        : hasAnswered
         ? correct
-              ? (isDark ? const Color(0xFF163625) : const Color(0xFFE1F5E8))
+              ? AppColors.success
               : selected
-              ? (isDark ? const Color(0xFF3B2023) : const Color(0xFFFDE3E3))
+              ? AppColors.danger
               : (isDark ? AppColors.surfaceSoft : Colors.white)
         : selected
-        ? AppColors.surfaceTint
+        ? AppColors.primary
         : (isDark ? AppColors.surface : Colors.white);
-    final borderColor = hasAnswered
+    final borderColor = pending
+        ? TwoStepConfirm.pendingBorder
+        : hasAnswered
         ? correct
-              ? (isDark ? const Color(0xFF2E6E49) : const Color(0xFF98D8AC))
+              ? AppColors.success
               : selected
-              ? (isDark ? const Color(0xFF8C4E50) : const Color(0xFFEEA4A4))
+              ? AppColors.danger
               : AppColors.border.withValues(alpha: isDark ? 0.9 : 0.72)
         : selected
         ? AppColors.primary.withValues(alpha: 0.32)
         : AppColors.border.withValues(alpha: isDark ? 0.9 : 0.72);
     final iconBackground = hasAnswered
         ? correct
-              ? const Color(0xFF21A65B)
+              ? Colors.white
               : selected
-              ? const Color(0xFFD64545)
+              ? Colors.white
               : (isDark ? const Color(0xFF2A3550) : const Color(0xFFE9EDF6))
         : selected
         ? AppColors.primary
@@ -974,11 +995,13 @@ class _CompactOptionListItem extends StatelessWidget {
         : selected
         ? Icons.check_rounded
         : Icons.circle_outlined;
-    final textColor = hasAnswered
+    final textColor = pending
+        ? TwoStepConfirm.pendingText
+        : hasAnswered
         ? correct
-              ? (isDark ? const Color(0xFF7EE2A8) : const Color(0xFF178343))
+              ? Colors.white
               : selected
-              ? const Color(0xFFD64545)
+              ? Colors.white
               : AppColors.text
         : selected
         ? Colors.white
@@ -1012,7 +1035,7 @@ class _CompactOptionListItem extends StatelessWidget {
                   icon,
                   size: 13,
                   color: hasAnswered && (correct || selected)
-                      ? Colors.white
+                      ? (correct ? AppColors.success : AppColors.danger)
                       : selected
                       ? Colors.white
                       : AppColors.textSoft,
@@ -1061,7 +1084,7 @@ class _QuestionNavigator extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = AppColors.isDarkMode;
     return SizedBox(
-      height: 42,
+      height: TestMetrics.navigatorHeight,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -1074,18 +1097,18 @@ class _QuestionNavigator extends StatelessWidget {
           final isCorrect =
               answered && answeredStates[questionId] == correctAnswers[index];
           final backgroundColor = isCurrent
-              ? const Color(0xFF1F4FD0)
+              ? AppColors.primary
               : answered
               ? isCorrect
-                    ? const Color(0xFF21A65B)
-                    : const Color(0xFFD64545)
+                    ? AppColors.success
+                    : AppColors.danger
               : (isDark ? AppColors.surfaceSoft : AppColors.surfaceSoft);
           final borderColor = isCurrent
               ? const Color(0xFF7FA6FF)
               : answered
               ? isCorrect
-                    ? const Color(0xFF5BC37E)
-                    : const Color(0xFFE06A6A)
+                    ? AppColors.success
+                    : AppColors.danger
               : AppColors.border.withValues(alpha: 0.85);
 
           return Material(
@@ -1094,8 +1117,8 @@ class _QuestionNavigator extends StatelessWidget {
               onTap: () => onTap(index),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                width: 34,
-                height: 34,
+                width: TestMetrics.navigatorItem,
+                height: TestMetrics.navigatorItem,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: backgroundColor,
@@ -1127,10 +1150,12 @@ class _QuestionCard extends StatelessWidget {
     required this.question,
     required this.selectedIndex,
     required this.onSelect,
+    this.pendingIndex,
     required this.onDeleteTap,
   });
 
   final MistakeQuestion question;
+  final int? pendingIndex;
   final int? selectedIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onDeleteTap;
@@ -1178,8 +1203,8 @@ class _QuestionCard extends StatelessWidget {
                   child: Text(
                     question.text,
                     style: TextStyle(
-                      fontSize: 17,
-                      height: 1.34,
+                      fontSize: 15,
+                      height: 1.3,
                       fontWeight: FontWeight.w800,
                       color: AppColors.text,
                     ),
@@ -1221,7 +1246,9 @@ class _QuestionCard extends StatelessWidget {
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: _buildQuestionImage(question),
+              child: TestQuestionImage(
+                imageUrl: question.image.trim(),
+              ),
             ),
           ],
           const SizedBox(height: 10),
@@ -1230,31 +1257,13 @@ class _QuestionCard extends StatelessWidget {
             selectedIndex: selectedIndex,
             correctIndex: question.correctIndex,
             interactive: selectedIndex == null,
+            pendingIndex: pendingIndex,
             onSelect: onSelect,
           ),
         ],
       ),
     );
   }
-}
-
-Widget _buildQuestionImage(MistakeQuestion question) {
-  final imageUrl = resolveQuestionImageUrl(question.image);
-  if (imageUrl == defaultQuestionImageAsset) {
-    return Image.asset(
-      defaultQuestionImageAsset,
-      width: double.infinity,
-      fit: BoxFit.fitWidth,
-      alignment: Alignment.center,
-    );
-  }
-
-  // Kenglik bo'yicha tegishli variant (s/m/l) tanlanadi; balandlik rasm nisbatiga qarab (fitWidth).
-  return QuestionNetworkImage(
-    rawImage: question.image,
-    fit: BoxFit.fitWidth,
-    placeholderBuilder: (context) => const SizedBox(height: 120, width: double.infinity),
-  );
 }
 
 class _EmptyState extends StatelessWidget {

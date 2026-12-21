@@ -15,6 +15,8 @@ import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_result_modal.dart';
 import '../widgets/question_swipe_detector.dart';
+import '../widgets/test_metrics.dart';
+import '../widgets/two_step_confirm.dart';
 
 class MarathonPage extends StatefulWidget {
   const MarathonPage({super.key, required this.session, this.onSessionUpdated});
@@ -27,6 +29,7 @@ class MarathonPage extends StatefulWidget {
 }
 
 class _MarathonPageState extends State<MarathonPage> {
+  final TwoStepConfirm _twoStep = TwoStepConfirm();
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late String _accessToken;
   final List<AnswerQuestion> _bank = <AnswerQuestion>[];
@@ -363,17 +366,7 @@ class _MarathonPageState extends State<MarathonPage> {
   }
 
   Widget _buildQuestionImage(AnswerQuestion question) {
-    final imageUrl = _questionImageUrl(question);
-    if (imageUrl == 'assets/default.png') {
-      return Image.asset(
-        imageUrl,
-        width: double.infinity,
-        fit: BoxFit.fitWidth,
-        alignment: Alignment.center,
-      );
-    }
-
-    return QuestionNetworkImage(rawImage: imageUrl, width: double.infinity, height: 120, fit: BoxFit.fitWidth);
+    return TestQuestionImage(imageUrl: _questionImageUrl(question));
   }
 
   Future<void> _openImagePreview(String imageUrl) {
@@ -449,7 +442,7 @@ class _MarathonPageState extends State<MarathonPage> {
               ? () => _showLockedRestartModal()
               : _goToPreviousQuestion,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(TestMetrics.pagePadding),
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _visibleQuestions.isEmpty || question == null
@@ -489,8 +482,8 @@ class _MarathonPageState extends State<MarathonPage> {
                               onTap: () => Navigator.of(context).pop(),
                               customBorder: const CircleBorder(),
                               child: const SizedBox(
-                                width: 46,
-                                height: 46,
+                                width: TestMetrics.headerButton,
+                                height: TestMetrics.headerButton,
                                 child: Icon(Icons.arrow_back_rounded),
                               ),
                             ),
@@ -539,7 +532,7 @@ class _MarathonPageState extends State<MarathonPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 10),
                       if (_sessionExpired)
                         Expanded(
                           child: Center(
@@ -595,18 +588,18 @@ class _MarathonPageState extends State<MarathonPage> {
                                               _visibleQuestions[index]
                                                   .correctIndex;
                                       final backgroundColor = isCurrent
-                                          ? const Color(0xFF1F4FD0)
+                                          ? AppColors.primary
                                           : answered
                                           ? isCorrect
-                                                ? const Color(0xFF21A65B)
-                                                : const Color(0xFFD64545)
+                                                ? AppColors.success
+                                                : AppColors.danger
                                           : AppColors.surfaceSoft;
                                       final borderColor = isCurrent
                                           ? const Color(0xFF7FA6FF)
                                           : answered
                                           ? isCorrect
-                                                ? const Color(0xFF5BC37E)
-                                                : const Color(0xFFE06A6A)
+                                                ? AppColors.success
+                                                : AppColors.danger
                                           : AppColors.border.withValues(
                                               alpha: 0.85,
                                             );
@@ -626,8 +619,8 @@ class _MarathonPageState extends State<MarathonPage> {
                                             8,
                                           ),
                                           child: Container(
-                                            width: 34,
-                                            height: 34,
+                                            width: TestMetrics.navigatorItem,
+                                            height: TestMetrics.navigatorItem,
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
                                               color: backgroundColor,
@@ -654,14 +647,14 @@ class _MarathonPageState extends State<MarathonPage> {
                                     },
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 8),
                                 Container(
                                   key: _questionCardKey,
                                   width: double.infinity,
-                                  padding: const EdgeInsets.all(18),
+                                  padding: const EdgeInsets.all(TestMetrics.cardPadding),
                                   decoration: BoxDecoration(
                                     color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(22),
+                                    borderRadius: BorderRadius.circular(TestMetrics.cardRadius),
                                     border: Border.all(
                                       color: AppColors.border.withValues(
                                         alpha: 0.72,
@@ -688,7 +681,7 @@ class _MarathonPageState extends State<MarathonPage> {
                                           color: AppColors.text,
                                         ),
                                       ),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 8),
                                       GestureDetector(
                                         onTap: () => _openImagePreview(
                                           _questionImageUrl(question),
@@ -703,7 +696,7 @@ class _MarathonPageState extends State<MarathonPage> {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 8),
                                 ...List.generate(question.options.length, (
                                   index,
                                 ) {
@@ -714,20 +707,23 @@ class _MarathonPageState extends State<MarathonPage> {
                                   final showResult = _answers.containsKey(
                                     question.id,
                                   );
-                                  final backgroundColor = showResult
+                                  final pending = _twoStep.isPending('${question.id}:$index');
+                              final backgroundColor = pending
+                                      ? TwoStepConfirm.pendingBackground
+                                      : showResult
                                       ? isCorrect
-                                            ? const Color(0xFFCFF0D9)
+                                            ? AppColors.success
                                             : selected
-                                            ? const Color(0xFFF4C5C5)
+                                            ? AppColors.danger
                                             : AppColors.surface
                                       : selected
                                       ? AppColors.surfaceTint
                                       : AppColors.surface;
-                                  final borderColor = showResult
+                                  final borderColor = pending ? TwoStepConfirm.pendingBorder : showResult
                                       ? isCorrect
-                                            ? const Color(0xFF6CBF86)
+                                            ? AppColors.success
                                             : selected
-                                            ? const Color(0xFFDD6B6B)
+                                            ? AppColors.danger
                                             : AppColors.border.withValues(
                                                 alpha: 0.72,
                                               )
@@ -740,32 +736,32 @@ class _MarathonPageState extends State<MarathonPage> {
                                         );
 
                                   return Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.only(bottom: TestMetrics.optionGap),
                                     child: Material(
                                       color: AppColors.surface,
-                                      borderRadius: BorderRadius.circular(18),
+                                      borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                       child: InkWell(
                                         onTap: _resultShown
                                             ? () => _showLockedRestartModal()
                                             : _answers.containsKey(question.id)
                                             ? null
                                             : () {
+                                                if (!_twoStep.tap('${question.id}:$index')) {
+ setState(() {});
+ return;
+ }
+
                                                 _answerCurrent(index);
                                               },
-                                        borderRadius: BorderRadius.circular(18),
+                                        borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                         child: AnimatedContainer(
                                           duration: const Duration(
                                             milliseconds: 180,
                                           ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 15,
-                                          ),
+                                          padding: TestMetrics.optionPadding,
                                           decoration: BoxDecoration(
                                             color: backgroundColor,
-                                            borderRadius: BorderRadius.circular(
-                                              18,
-                                            ),
+                                            borderRadius: BorderRadius.circular(TestMetrics.optionRadius),
                                             border: Border.all(
                                               color: borderColor,
                                             ),
@@ -773,14 +769,10 @@ class _MarathonPageState extends State<MarathonPage> {
                                           child: Row(
                                             children: [
                                               Container(
-                                                width: 28,
-                                                height: 28,
+                                                width: TestMetrics.optionBadge,
+                                                height: TestMetrics.optionBadge,
                                                 decoration: BoxDecoration(
-                                                  color: showResult && isCorrect
-                                                      ? const Color(0xFF21A65B)
-                                                      : showResult && selected
-                                                      ? const Color(0xFFD64545)
-                                                      : AppColors.surfaceSoft,
+                                                  color: showResult && (isCorrect || selected) ? Colors.white : AppColors.surfaceSoft,
                                                   shape: BoxShape.circle,
                                                 ),
                                                 child: Icon(
@@ -790,12 +782,7 @@ class _MarathonPageState extends State<MarathonPage> {
                                                       ? Icons.close_rounded
                                                       : Icons.circle_outlined,
                                                   size: 16,
-                                                  color:
-                                                      showResult &&
-                                                          (isCorrect ||
-                                                              selected)
-                                                      ? Colors.white
-                                                      : AppColors.textSoft,
+                                                  color: showResult && isCorrect ? AppColors.success : showResult && selected ? AppColors.danger : AppColors.textSoft,
                                                 ),
                                               ),
                                               const SizedBox(width: 12),
@@ -807,15 +794,9 @@ class _MarathonPageState extends State<MarathonPage> {
                                                     height: 1.3,
                                                     fontWeight: FontWeight.w600,
                                                     color:
-                                                        showResult && isCorrect
-                                                        ? const Color(
-                                                            0xFF178343,
-                                                          )
-                                                        : showResult && selected
-                                                        ? const Color(
-                                                            0xFFD64545,
-                                                          )
-                                                        : AppColors.text,
+                                                        pending
+? TwoStepConfirm.pendingText
+: showResult && (isCorrect || selected) ? Colors.white : AppColors.text,
                                                   ),
                                                 ),
                                               ),

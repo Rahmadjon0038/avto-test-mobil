@@ -14,6 +14,7 @@ import '../core/app_constants.dart';
 import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache_store.dart';
+import 'sheet_insets.dart';
 
 class QuestionAudioAdminContext {
   const QuestionAudioAdminContext({
@@ -43,9 +44,9 @@ class QuestionExplanationFooter extends StatelessWidget {
     this.onRestart,
     this.finishLabel = 'Yakunlash',
     this.finishIcon = Icons.check_rounded,
-    this.finishColor = const Color(0xFF0D4FC9),
+    this.finishColor = const Color(0xFF2F6DFF),
     this.finishForegroundColor = Colors.white,
-    this.restartColor = const Color(0xFFB62929),
+    this.restartColor = const Color(0xFFEF4444),
     this.restartForegroundColor = Colors.white,
   });
 
@@ -171,12 +172,8 @@ class _ActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final backgroundColor = isAudio
-        ? const Color(0xFF2E1F63)
-        : const Color(0xFF0D4FC9);
-    final borderColor = isAudio
-        ? const Color(0xFF5A3FC0)
-        : const Color(0xFF3B79E8);
+    final backgroundColor = isAudio ? AppColors.violet : AppColors.primary;
+    final borderColor = backgroundColor;
     final iconColor = Colors.white;
     final textColor = Colors.white;
 
@@ -289,7 +286,7 @@ Future<void> showQuestionTextExplanationSheet({
                 removeBottom: true,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+                  padding: EdgeInsets.fromLTRB(18, 8, 18, sheetBottomInset(dialogContext)),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.vertical(
@@ -428,7 +425,7 @@ Future<void> showTestLockedRestartSheet({
         removeBottom: true,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+          padding: EdgeInsets.fromLTRB(18, 14, 18, sheetBottomInset(sheetContext)),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -842,7 +839,7 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
       context: context,
       removeBottom: true,
       child: Container(
-        padding: const EdgeInsets.only(bottom: 30),
+        padding: EdgeInsets.only(bottom: sheetBottomInset(context)),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
