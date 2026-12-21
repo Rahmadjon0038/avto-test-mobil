@@ -15,6 +15,7 @@ import '../models/video_lesson.dart';
 import '../models/topic_question.dart';
 import '../models/topic_summary.dart';
 import '../models/ticket_summary.dart';
+import 'device_id_store.dart';
 import 'offline_cache_store.dart';
 
 class ApiException implements Exception {
@@ -86,8 +87,24 @@ class ApiClient {
     return Uri.parse('$apiBaseUrl$path').replace(queryParameters: params);
   }
 
+  static String? _deviceId;
+
+  /// Ilova ochilishida bir marta chaqiriladi; keyin har so'rovga qurilma ID si qo'shiladi.
+  static Future<void> loadDeviceId() async {
+    try {
+      _deviceId = await DeviceIdStore.load();
+    } catch (_) {
+      // Saqlab bo'lmasa ham ilova ishlayveradi, qurilma faqat sanalmaydi.
+    }
+  }
+
   static Map<String, String> _jsonHeaders({String? accessToken}) {
     final headers = <String, String>{'Content-Type': 'application/json'};
+    final deviceId = _deviceId;
+    if (deviceId != null) {
+      headers['X-Device-Id'] = deviceId;
+      headers['X-Platform'] = Platform.isIOS ? 'ios' : 'android';
+    }
     if (accessToken != null && accessToken.isNotEmpty) {
       headers['Authorization'] = 'Bearer $accessToken';
     }
