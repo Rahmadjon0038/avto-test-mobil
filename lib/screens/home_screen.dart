@@ -30,7 +30,6 @@ class HomeScreen extends StatelessWidget {
     required this.onThemeModeChanged,
     required this.onLanguageChanged,
     this.showVideoLessons = true,
-    this.showAccountActions = true,
   });
 
   final AuthSession session;
@@ -42,7 +41,6 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<String> onLanguageChanged;
   final bool showVideoLessons;
-  final bool showAccountActions;
 
   @override
   Widget build(BuildContext context) {
@@ -170,8 +168,33 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (showAccountActions) ...[
                       const SizedBox(width: 8),
+                      // Kirish ixtiyoriy: mehmonga "Kirish", akkaunti borga profil.
+                      if (session.isGuest)
+                        SizedBox(
+                          height: 32,
+                          child: FilledButton.icon(
+                            onPressed: onLogin,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF16A34A),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: const Icon(Icons.login_rounded, size: 16),
+                            label: Text(
+                              strings.t('login'),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
                       Container(
                         width: 42,
                         height: 32,
@@ -213,7 +236,6 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      ],
                     ],
                   ),
                 ),

@@ -24,6 +24,15 @@ class AuthSession {
     return false;
   }
 
+  /// Ilovani kirmasdan ishlatayotgan yashirin profil.
+  bool get isGuest {
+    final flag = user['is_guest'];
+    if (flag is bool) return flag;
+    // Eski saqlangan seans: telefon ham, email ham yo'q bo'lsa mehmon.
+    bool empty(String key) => (user[key]?.toString().trim() ?? '').isEmpty;
+    return !isAdmin && empty('phone') && empty('email');
+  }
+
   String get userName {
     final candidates = <String?>[
       user['fullName']?.toString(),

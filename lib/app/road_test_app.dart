@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,6 +15,7 @@ import '../models/auth_session.dart';
 import '../screens/auth_page.dart';
 import '../screens/home_screen.dart';
 import '../screens/language_selection_page.dart';
+import '../screens/phone_login_screen.dart';
 import '../screens/splash_screen.dart';
 import '../services/api_client.dart';
 import '../services/bootstrap_store.dart';
@@ -527,6 +529,33 @@ class _TopshirdiAppState extends State<TopshirdiApp>
         ).timeout(const Duration(seconds: 8)).catchError((_) {}),
       );
     }
+    // Ilova kirmasdan ham ishlaydi: chiqqandan keyin mehmon bo'lib davom etadi.
+    await _activateGuestSession();
+  }
+
+  /// Ixtiyoriy kirish sahifasi (telefon, Telegram, Google, Apple).
+  Future<void> _openLoginPage() async {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    await navigator.push<void>(
+      MaterialPageRoute(
+        // Sahifa yorug' rangda: telefonning soat va batareya belgilari ko'rinib tursin.
+        builder: (context) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: PhoneLoginScreen(
+            onAuthenticated: _finishLogin,
+            onOtherMethod: () => _openAuthPage(AuthMode.login),
+            onLanguageChanged: _setLanguage,
+            onClose: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _finishLogin(AuthSession session) async {
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    await _handleAuthSuccess(session);
   }
 
   Future<void> _openAuthPage(AuthMode initialMode) async {
@@ -535,13 +564,18 @@ class _TopshirdiAppState extends State<TopshirdiApp>
 
     final result = await navigator.push<AuthSession>(
       MaterialPageRoute(
-        builder: (context) =>
-            _ForceLightModeScope(child: AuthPage(initialMode: initialMode)),
+        builder: (context) => _ForceLightModeScope(
+          // Rang rejimi qaytgach ostidagi sahifalar qayta chizilsin, aks holda yorug' bo'lib qoladi.
+          onRestored: () {
+            if (mounted) setState(() {});
+          },
+          child: AuthPage(initialMode: initialMode),
+        ),
       ),
     );
 
     if (result != null) {
-      await _handleAuthSuccess(result);
+      await _finishLogin(result);
     }
   }
 
@@ -617,14 +651,13 @@ class _TopshirdiAppState extends State<TopshirdiApp>
             : HomeScreen(
                 session: _session!,
                 onLogout: _logout,
-                onLogin: () => _openAuthPage(AuthMode.login),
+                onLogin: _openLoginPage,
                 onSessionUpdated: _handleAuthSuccess,
                 onChangePassword: _openPasswordChangeDialog,
                 themeMode: _themeMode,
                 onThemeModeChanged: _setThemeMode,
                 onLanguageChanged: _setLanguage,
                 showVideoLessons: _appConfig?.videoLessonsEnabled ?? true,
-                showAccountActions: false,
               ),
       ),
     );
@@ -639,9 +672,10 @@ class _ParsedVersion {
 }
 
 class _ForceLightModeScope extends StatefulWidget {
-  const _ForceLightModeScope({required this.child});
+  const _ForceLightModeScope({required this.child, required this.onRestored});
 
   final Widget child;
+  final VoidCallback onRestored;
 
   @override
   State<_ForceLightModeScope> createState() => _ForceLightModeScopeState();
@@ -660,12 +694,17 @@ class _ForceLightModeScopeState extends State<_ForceLightModeScope> {
   @override
   void dispose() {
     AppColors.setDarkMode(_previousDarkMode);
+    final onRestored = widget.onRestored;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onRestored());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return widget.child;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: widget.child,
+    );
   }
 }
 

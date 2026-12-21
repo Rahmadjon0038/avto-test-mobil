@@ -29,11 +29,15 @@ class PhoneLoginScreen extends StatefulWidget {
     required this.onAuthenticated,
     required this.onOtherMethod,
     required this.onLanguageChanged,
+    this.onClose,
   });
 
   final ValueChanged<AuthSession> onAuthenticated;
   final VoidCallback onOtherMethod;
   final ValueChanged<String> onLanguageChanged;
+
+  /// Sahifa ixtiyoriy ochilganda orqaga qaytish tugmasi.
+  final VoidCallback? onClose;
 
   @override
   State<PhoneLoginScreen> createState() => _PhoneLoginScreenState();
@@ -412,12 +416,22 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                 borderColor: _border,
                 shadowColor: const Color(0x14000000),
                 brandColor: _primary,
-                trailing: IconButton(
-                  onPressed: _openLanguageSheet,
-                  icon: const Icon(
-                    Icons.language_rounded,
-                    color: Color(0xFF2F80ED),
-                  ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      onPressed: _openLanguageSheet,
+                      icon: const Icon(
+                        Icons.language_rounded,
+                        color: Color(0xFF2F80ED),
+                      ),
+                    ),
+                    if (widget.onClose != null)
+                      IconButton(
+                        onPressed: widget.onClose,
+                        icon: const Icon(Icons.close_rounded, color: _muted),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: 28),
@@ -700,6 +714,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   Widget _buildModernHeader(AppStrings strings) {
     return Row(
       children: [
+        if (widget.onClose != null)
+          IconButton(
+            onPressed: widget.onClose,
+            icon: const Icon(Icons.arrow_back_rounded, color: _navy),
+          ),
         // Logotip asl holida (assets/logo.png) qoladi.
         Container(
           width: 52,
