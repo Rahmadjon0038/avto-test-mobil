@@ -12,10 +12,10 @@ import '../services/api_client.dart';
 import '../l10n/app_strings.dart';
 import '../models/auth_session.dart';
 import '../utils/uz_phone.dart';
+import '../widgets/app_sheet.dart';
 import '../widgets/top_bar.dart';
 
 const _authBackground = Colors.white;
-const _authSurface = Colors.white;
 const _authSurfaceTint = Color(0xFFDBE7FF);
 const _authPrimary = Color(0xFF1D4ED8);
 
@@ -36,10 +36,12 @@ class _AuthPageState extends State<AuthPage> {
   bool _hidePassword = true;
   late final TapGestureRecognizer _privacyPolicyRecognizer;
   String? _error;
+  late final Future<TelegramLoginConfig> _telegramConfig;
 
   @override
   void initState() {
     super.initState();
+    _telegramConfig = ApiClient.telegramLoginConfig();
     _privacyPolicyRecognizer = TapGestureRecognizer()
       ..onTap = _openPrivacyPolicy;
   }
@@ -111,46 +113,57 @@ class _AuthPageState extends State<AuthPage> {
   Future<String?> _askNewAccountName(String phoneDigits) {
     final strings = AppStrings.of(context);
     var name = '';
-    return showDialog<String>(
+    return showAppSheet<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        backgroundColor: _authSurface,
-        title: Text(strings.t('auth_new_title')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '+998 ${formatUzPhoneDigits(phoneDigits)}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(strings.t('auth_new_body')),
-              const SizedBox(height: 14),
-              TextField(
-                textCapitalization: TextCapitalization.words,
-                // Klaviatura ismni boshqa so'zga "tuzatib" yubormasin.
-                autocorrect: false,
-                enableSuggestions: false,
-                keyboardType: TextInputType.name,
-                decoration: InputDecoration(labelText: strings.t('auth_name')),
-                onChanged: (value) => name = value,
-                onSubmitted: (value) =>
-                    Navigator.of(dialogContext).pop(value.trim()),
-              ),
-            ],
+      builder: (sheetContext) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            strings.t('auth_new_title'),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.text,
+            ),
           ),
-        ),
-        actions: [
+          const SizedBox(height: 12),
+          Text(
+            '+998 ${formatUzPhoneDigits(phoneDigits)}',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColors.text,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            strings.t('auth_new_body'),
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            textCapitalization: TextCapitalization.words,
+            // Klaviatura ismni boshqa so'zga "tuzatib" yubormasin.
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.name,
+            style: TextStyle(color: AppColors.text),
+            decoration: InputDecoration(labelText: strings.t('auth_name')),
+            onChanged: (value) => name = value,
+            onSubmitted: (value) => Navigator.of(sheetContext).pop(value.trim()),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: () => Navigator.of(sheetContext).pop(name.trim()),
+              child: Text(strings.t('auth_create')),
+            ),
+          ),
+          const SizedBox(height: 4),
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => Navigator.of(sheetContext).pop(),
             child: Text(strings.t('auth_back')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(name.trim()),
-            child: Text(strings.t('auth_create')),
           ),
         ],
       ),
@@ -170,135 +183,144 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Future<void> _openForgotPasswordDialog() async {
+  Future<void> _openExternal(BuildContext sheetContext, Uri url) async {
     final strings = AppStrings.of(context);
-    await showDialog<void>(
+    final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    if (!opened && mounted && sheetContext.mounted) {
+      Navigator.of(sheetContext).pop();
+      setState(() => _error = strings.t('telegram_not_opened'));
+    }
+  }
+
+  /// Bot parol tiklay olmaydigan holat (boshqa raqam, eski server): adminga yozish.
+  Uri _adminUrl() {
+    final phoneDigits = normalizeUzPhoneDigits(_phoneController.text);
+    final phone = phoneDigits.length == 9 ? '+998$phoneDigits' : '';
+    final text =
+        'Salom, men Topshirdi ilovasida parolimni unutdim. Telefon raqamim: $phone';
+    return Uri.parse('https://t.me/Rahmadjonn?text=${Uri.encodeComponent(text)}');
+  }
+
+  Future<void> _openForgotPasswordSheet() async {
+    final strings = AppStrings.of(context);
+    FocusScope.of(context).unfocus();
+    await showAppSheet<void>(
       context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 18),
-          backgroundColor: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: _authSurface,
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x26000000),
-                  blurRadius: 30,
-                  offset: Offset(0, 16),
+      builder: (sheetContext) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: _authSurfaceTint,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: _authSurfaceTint,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        Icons.lock_reset_rounded,
-                        color: _authPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        strings.t('password_reset_title'),
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.text,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  strings.t('password_reset_help'),
+                child: const Icon(Icons.lock_reset_rounded, color: _authPrimary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  strings.t('password_reset_title'),
                   style: TextStyle(
-                    fontSize: 15,
-                    height: 1.5,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.text,
                   ),
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: FilledButton.icon(
-                    onPressed: () async {
-                      final phoneDigits = normalizeUzPhoneDigits(
-                        _phoneController.text,
-                      );
-                      final phone = phoneDigits.length == 9
-                          ? '+998$phoneDigits'
-                          : '';
-                      final text =
-                          'Salom, men Topshirdi ilovasida parolimni unutdim. Telefon raqamim: $phone';
-                      // Admin username: @Rahmadjonn (strip leading @ for t.me link)
-                      final adminUsername = 'Rahmadjonn'.replaceAll(RegExp(r'^@'), '');
-                      final url = Uri.parse(
-                        'https://t.me/$adminUsername?text=${Uri.encodeComponent(text)}',
-                      );
-                      final opened = await launchUrl(
-                        url,
-                        mode: LaunchMode.externalApplication,
-                      );
-                      if (!opened && dialogContext.mounted) {
-                        ScaffoldMessenger.of(dialogContext).showSnackBar(
-                          SnackBar(content: Text(strings.t('telegram_not_opened'))),
-                        );
-                      }
-                    },
-                    icon: Icon(Icons.send_rounded),
-                    label: Text(strings.t('write_admin')),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF229ED9),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FutureBuilder<TelegramLoginConfig>(
+            future: _telegramConfig,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const SizedBox(
+                  height: 120,
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final botUrl = snapshot.data?.passwordResetUrl;
+              final textStyle = TextStyle(
+                fontSize: 15,
+                height: 1.45,
+                color: AppColors.text,
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (botUrl == null)
+                    Text(strings.t('password_reset_help'), style: textStyle)
+                  else ...[
+                    Text(strings.t('password_reset_bot_help'), style: textStyle),
+                    const SizedBox(height: 8),
+                    for (var step = 1; step <= 3; step++)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 22,
+                              child: Text('$step.', style: textStyle),
+                            ),
+                            Expanded(
+                              child: Text(
+                                strings.t('password_reset_step$step'),
+                                style: textStyle,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 54,
+                    child: FilledButton.icon(
+                      onPressed: () => _openExternal(
+                        sheetContext,
+                        botUrl == null ? _adminUrl() : Uri.parse(botUrl),
+                      ),
+                      icon: const Icon(Icons.send_rounded),
+                      label: Text(
+                        strings.t(
+                          botUrl == null ? 'write_admin' : 'password_reset_bot_button',
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF229ED9),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFB7D2FF)),
-                  ),
-                  child: Text(
-                    strings.t('password_reset_note'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: Color(0xFF2450A6),
-                      fontWeight: FontWeight.w600,
+                  if (botUrl != null) ...[
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: () => _openExternal(sheetContext, _adminUrl()),
+                      child: Text(
+                        strings.t('password_reset_other_number'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 13),
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
+                  ],
+                ],
+              );
+            },
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -345,18 +367,6 @@ class _AuthPageState extends State<AuthPage> {
                             fontSize: 23,
                             fontWeight: FontWeight.w800,
                             color: AppColors.text,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: Text(
-                          strings.t('auth_sub'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            height: 1.4,
-                            color: AppColors.textMuted,
                           ),
                         ),
                       ),
@@ -410,7 +420,7 @@ class _AuthPageState extends State<AuthPage> {
                               child: TextButton(
                                 onPressed: _loading
                                     ? null
-                                    : _openForgotPasswordDialog,
+                                    : _openForgotPasswordSheet,
                                 child: Text(
                                   strings.t('forgot_password'),
                                   style: const TextStyle(

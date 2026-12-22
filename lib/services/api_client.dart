@@ -33,11 +33,15 @@ class TelegramLoginConfig {
     this.codeEnabled = false,
     this.loginEnabled = false,
     this.botEnabled = false,
+    this.passwordResetUrl,
   });
 
   final bool codeEnabled;
   final bool loginEnabled;
   final bool botEnabled;
+
+  /// Parolni bot orqali tiklash havolasi. Eski serverda yo'q.
+  final String? passwordResetUrl;
 
   /// "Telegram orqali kirish" tugmasi: avval (bepul) bot, bo'lmasa Telegram OIDC.
   bool get telegramButton => botEnabled || loginEnabled;
@@ -50,6 +54,7 @@ class TelegramLoginConfig {
     'codeEnabled': codeEnabled,
     'loginEnabled': loginEnabled,
     'botEnabled': botEnabled,
+    'passwordResetUrl': passwordResetUrl,
   };
 
   factory TelegramLoginConfig.fromJson(Map<String, dynamic> json) =>
@@ -57,6 +62,7 @@ class TelegramLoginConfig {
         codeEnabled: json['codeEnabled'] == true,
         loginEnabled: json['loginEnabled'] == true,
         botEnabled: json['botEnabled'] == true,
+        passwordResetUrl: json['passwordResetUrl'] as String?,
       );
 }
 
@@ -298,11 +304,7 @@ class ApiClient {
           .timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return const TelegramLoginConfig();
       final body = _decodeBody(response);
-      return TelegramLoginConfig(
-        codeEnabled: body['codeEnabled'] == true,
-        loginEnabled: body['loginEnabled'] == true,
-        botEnabled: body['botEnabled'] == true,
-      );
+      return TelegramLoginConfig.fromJson(body);
     } catch (_) {
       return const TelegramLoginConfig();
     }

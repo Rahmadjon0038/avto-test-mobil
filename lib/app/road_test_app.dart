@@ -19,6 +19,7 @@ import '../screens/phone_login_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/theory/theory_common.dart';
 import '../services/app_prefs.dart';
+import '../widgets/app_sheet.dart';
 import '../widgets/social_links.dart';
 import '../widgets/ui_scale.dart';
 import '../services/api_client.dart';
@@ -604,15 +605,13 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     if (rootContext == null) return;
     final messenger = ScaffoldMessenger.maybeOf(rootContext);
 
-    final changed = await showDialog<bool>(
+    final changed = await showAppSheet<bool>(
       context: rootContext,
-      barrierDismissible: !forceReset,
-      builder: (dialogContext) {
-        return _PasswordChangeDialog(
-          accessToken: current.accessToken,
-          forceReset: forceReset,
-        );
-      },
+      dismissible: !forceReset,
+      builder: (sheetContext) => _PasswordChangeSheet(
+        accessToken: current.accessToken,
+        forceReset: forceReset,
+      ),
     );
 
     if (changed == true && mounted && _session != null) {
@@ -713,7 +712,8 @@ class _ForceLightModeScopeState extends State<_ForceLightModeScope> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
-      child: widget.child,
+      // Mavzu ham yorug' bo'lsin: aks holda tungi rejimda pastki oynalardagi matn ko'rinmay qoladi.
+      child: Theme(data: _buildTheme(Brightness.light), child: widget.child),
     );
   }
 }
@@ -907,8 +907,8 @@ class _ChangePasswordField extends StatelessWidget {
   }
 }
 
-class _PasswordChangeDialog extends StatefulWidget {
-  const _PasswordChangeDialog({
+class _PasswordChangeSheet extends StatefulWidget {
+  const _PasswordChangeSheet({
     required this.accessToken,
     this.forceReset = false,
   });
@@ -917,10 +917,10 @@ class _PasswordChangeDialog extends StatefulWidget {
   final bool forceReset;
 
   @override
-  State<_PasswordChangeDialog> createState() => _PasswordChangeDialogState();
+  State<_PasswordChangeSheet> createState() => _PasswordChangeSheetState();
 }
 
-class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
+class _PasswordChangeSheetState extends State<_PasswordChangeSheet> {
   final TextEditingController _currentPasswordController =
       TextEditingController();
   final TextEditingController _newPasswordController = TextEditingController();
@@ -928,6 +928,8 @@ class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
       TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+  // Xato oynaning o'zida ko'rsatiladi: pastdagi xabar oyna ostida qolib ketadi.
+  String? _error;
 
   @override
   void dispose() {
@@ -944,27 +946,23 @@ class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
     final newPassword = _newPasswordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
 
-    final messenger = ScaffoldMessenger.maybeOf(context);
     if (!widget.forceReset && currentPassword.isEmpty) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(strings.t('password_current_required'))),
-      );
+      setState(() => _error = strings.t('password_current_required'));
       return;
     }
     if (newPassword.length < 6) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(strings.t('password_min_length'))),
-      );
+      setState(() => _error = strings.t('password_min_length'));
       return;
     }
     if (newPassword != confirmPassword) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(strings.t('password_mismatch'))),
-      );
+      setState(() => _error = strings.t('password_mismatch'));
       return;
     }
 
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       await ApiClient.changePassword(
         accessToken: widget.accessToken,
@@ -974,9 +972,9 @@ class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -987,29 +985,9 @@ class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.zero,
-      child: Container(
-        width: MediaQuery.sizeOf(context).width,
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x24000000),
-              blurRadius: 28,
-              offset: Offset(0, 12),
-            ),
-          ],
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
               Row(
                 children: [
                   Container(
@@ -1037,14 +1015,16 @@ class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
                             color: AppColors.text,
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          strings.t('password_modal_subtitle'),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.textMuted,
+                        if (widget.forceReset) ...[
+                          SizedBox(height: 4),
+                          Text(
+                            strings.t('password_modal_subtitle'),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.textMuted,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -1104,6 +1084,17 @@ class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
                   ),
                 ),
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.danger,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -1139,9 +1130,6 @@ class _PasswordChangeDialogState extends State<_PasswordChangeDialog> {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
     );
   }
 }

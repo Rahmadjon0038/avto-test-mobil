@@ -573,7 +573,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                         if (_waitingTelegram)
                           _buildWaitingCard(strings)
                         else ...[
-                          _buildModernTelegramButton(strings),
+                          _buildFastestTelegramButton(strings),
                           if (_showPlatformSignIn) ...[
                             const SizedBox(height: 12),
                             _buildPlatformSignInButton(),
@@ -678,6 +678,47 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         icon: Icons.language_rounded,
         onTap: _openLanguageSheet,
       ),
+    );
+  }
+
+  /// Telegram tugmasi ustidagi kichik belgi: bu eng tez kirish usuli.
+  Widget _buildFastestTelegramButton(AppStrings strings) {
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
+      children: [
+        _buildModernTelegramButton(strings),
+        Positioned(
+          top: -10,
+          right: 20,
+          child: IgnorePointer(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(6, 3, 9, 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFC83D),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.bolt_rounded, size: 14, color: _navy),
+                  const SizedBox(width: 2),
+                  Text(
+                    strings.t('tg_fastest'),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -812,7 +853,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.mail_outline_rounded, size: 20, color: _navy),
+              const Icon(Icons.phone_rounded, size: 20, color: _navy),
               const SizedBox(width: 10),
               Text(
                 strings.t('tg_other_method'),
