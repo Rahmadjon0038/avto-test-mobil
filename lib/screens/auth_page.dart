@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -9,31 +10,29 @@ import '../core/app_colors.dart';
 import 'privacy_policy_page.dart';
 import '../services/api_client.dart';
 import '../l10n/app_strings.dart';
-
-enum AuthMode { login, register }
+import '../models/auth_session.dart';
+import '../utils/uz_phone.dart';
 
 const _authBackground = Colors.white;
 const _authSurface = Colors.white;
 const _authSurfaceTint = Color(0xFFDBE7FF);
 const _authPrimary = Color(0xFF1D4ED8);
 
+/// Telefon va parol bilan bitta forma: raqam ro'yxatda bo'lsa kiradi,
+/// bo'lmasa ismini so'rab hisob ochadi. Alohida "ro'yxatdan o'tish" yo'q.
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key, required this.initialMode});
-
-  final AuthMode initialMode;
+  const AuthPage({super.key});
 
   @override
   State<AuthPage> createState() => _AuthPageState();
 }
 
 class _AuthPageState extends State<AuthPage> {
-  late AuthMode _mode = widget.initialMode;
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
   bool _hidePassword = true;
-  bool _acceptPrivacyPolicy = false;
   late final TapGestureRecognizer _privacyPolicyRecognizer;
   String? _error;
 
@@ -52,35 +51,13 @@ class _AuthPageState extends State<AuthPage> {
     super.dispose();
   }
 
-  void _switchMode(AuthMode mode) {
-    setState(() {
-      _mode = mode;
-      _error = null;
-      if (mode == AuthMode.login) {
-        _acceptPrivacyPolicy = false;
-      }
-    });
-  }
-
   Future<void> _submit() async {
     final strings = AppStrings.of(context);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
-    if (_mode == AuthMode.register && !_acceptPrivacyPolicy) {
-      setState(() {
-        _error = strings.t('accept_privacy');
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.t('accept_privacy'))),
-      );
-      return;
-    }
-
-    final phoneDigits = _normalizePhoneDigits(_phoneController.text);
-    if (phoneDigits.length != 9) {
-      setState(() => _error = strings.t('phone_invalid'));
-      return;
-    }
+    if (_loading || !(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    final phoneDigits = normalizeUzPhoneDigits(_phoneController.text);
+    final phone = '+998$phoneDigits';
+    final password = _passwordController.text.trim();
 
     setState(() {
       _loading = true;
@@ -88,40 +65,95 @@ class _AuthPageState extends State<AuthPage> {
     });
 
     try {
-      final session = _mode == AuthMode.login
-          ? await ApiClient.login(
-              phone: '+998$phoneDigits',
-              password: _passwordController.text.trim(),
-            )
-          : await ApiClient.register(
-              phone: '+998$phoneDigits',
-              password: _passwordController.text.trim(),
-            );
+      AuthSession session;
+      try {
+        session = await ApiClient.login(phone: phone, password: password);
+      } on ApiException catch (error) {
+        if (error.statusCode != 401) rethrow;
+        // Server ikki holatni ajratadi: "Oldin ro'yxatdan o'ting" - bu raqamda
+        // parolli hisob yo'q; boshqa matn - parol noto'g'ri.
+        if (!error.message.startsWith('Oldin ro')) {
+          setState(() => _error = strings.t('auth_wrong_password'));
+          return;
+        }
+        final name = await _askNewAccountName(phoneDigits);
+        if (name == null || !mounted) return;
+        try {
+          session = await ApiClient.register(
+            phone: phone,
+            password: password,
+            fullName: name,
+          );
+        } on ApiException catch (error) {
+          if (error.statusCode != 409) rethrow;
+          // Raqam bor, lekin paroli yo'q: Telegram, Apple yoki Google orqali ochilgan.
+          setState(() => _error = strings.t('auth_use_telegram'));
+          return;
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(session);
+    } on SocketException {
+      if (mounted) setState(() => _error = strings.t('auth_offline'));
+    } on TimeoutException {
+      if (mounted) setState(() => _error = strings.t('auth_offline'));
     } catch (e) {
-      if (!mounted) return;
-      final message = e.toString().replaceFirst('Exception: ', '');
-      if (_mode == AuthMode.register &&
-          message.toLowerCase().contains('allaqachon')) {
-        setState(() {
-          _mode = AuthMode.login;
-          _error =
-              'Bu raqam allaqachon ro‘yxatdan o‘tgan, iltimos tizimga kiring';
-        });
-      } else if (e is SocketException) {
-        setState(() {
-          _error =
-              'Internetga ulanish talab qilinadi. Mobil internet yoki Wi-Fi ni yoqing.';
-        });
-      } else {
-        setState(() => _error = message);
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
       }
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Yangi raqam uchun: ism so'raladi. Bekor qilinsa null, aks holda ism (bo'sh bo'lishi mumkin).
+  Future<String?> _askNewAccountName(String phoneDigits) {
+    final strings = AppStrings.of(context);
+    var name = '';
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        backgroundColor: _authSurface,
+        title: Text(strings.t('auth_new_title')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '+998 ${formatUzPhoneDigits(phoneDigits)}',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              Text(strings.t('auth_new_body')),
+              const SizedBox(height: 14),
+              TextField(
+                textCapitalization: TextCapitalization.words,
+                // Klaviatura ismni boshqa so'zga "tuzatib" yubormasin.
+                autocorrect: false,
+                enableSuggestions: false,
+                keyboardType: TextInputType.name,
+                decoration: InputDecoration(labelText: strings.t('auth_name')),
+                onChanged: (value) => name = value,
+                onSubmitted: (value) =>
+                    Navigator.of(dialogContext).pop(value.trim()),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(strings.t('auth_back')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(name.trim()),
+            child: Text(strings.t('auth_create')),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openPrivacyPolicy() {
@@ -208,7 +240,7 @@ class _AuthPageState extends State<AuthPage> {
                   height: 56,
                   child: FilledButton.icon(
                     onPressed: () async {
-                      final phoneDigits = _normalizePhoneDigits(
+                      final phoneDigits = normalizeUzPhoneDigits(
                         _phoneController.text,
                       );
                       final phone = phoneDigits.length == 9
@@ -271,7 +303,6 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isLogin = _mode == AuthMode.login;
     final strings = AppStrings.of(context);
 
     return Scaffold(
@@ -308,85 +339,31 @@ class _AuthPageState extends State<AuthPage> {
                           const SizedBox(width: 48),
                         ],
                       ),
-                      const SizedBox(height: 18),
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF4F6FB),
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _ModeTab(
-                                label: strings.t('login'),
-                                icon: Icons.person_rounded,
-                                selected: isLogin,
-                                onTap: () => _switchMode(AuthMode.login),
-                              ),
-                            ),
-                            Expanded(
-                              child: _ModeTab(
-                                label: strings.t('register'),
-                                icon: Icons.person_add_alt_1_rounded,
-                                selected: !isLogin,
-                                onTap: () => _switchMode(AuthMode.register),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 28),
                       Center(
                         child: Text(
-                          isLogin ? strings.t('login') : strings.t('register'),
+                          strings.t('auth_title'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 23,
                             fontWeight: FontWeight.w800,
                             color: AppColors.text,
-                            height: 1.05,
-                            letterSpacing: -0.3,
                           ),
                         ),
                       ),
-                      if (isLogin) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFD3E3FF)),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.info_outline_rounded,
-                                size: 18,
-                                color: Color(0xFF2450A6),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  strings.t('login_register_hint'),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    height: 1.35,
-                                    color: Color(0xFF2450A6),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          strings.t('auth_sub'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            height: 1.4,
+                            color: AppColors.textMuted,
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 14),
+                      ),
+                      const SizedBox(height: 22),
                       Form(
                         key: _formKey,
                         child: Column(
@@ -399,29 +376,14 @@ class _AuthPageState extends State<AuthPage> {
                               icon: Icons.phone_rounded,
                               keyboardType: TextInputType.phone,
                               prefixText: '+998 ',
-                              inputFormatters: const [_UzPhoneInputFormatter()],
+                              inputFormatters: const [UzPhoneInputFormatter()],
                               textInputAction: TextInputAction.next,
-                              validator: (value) {
-                                final digits = _normalizePhoneDigits(
-                                  value ?? '',
-                                );
-                                return digits.length == 9
-                                    ? null
-                                    : strings.t('phone_invalid');
-                              },
+                              validator: (value) =>
+                                  normalizeUzPhoneDigits(value ?? '').length == 9
+                                  ? null
+                                  : strings.t('phone_invalid'),
                             ),
                             const SizedBox(height: 14),
-                            if (!isLogin) ...[
-                              Text(
-                                'Uzingiz uchun maxsus parol yarating',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
                             _RoundedField(
                               controller: _passwordController,
                               label: strings.t('password'),
@@ -442,113 +404,27 @@ class _AuthPageState extends State<AuthPage> {
                               ),
                               validator: (value) =>
                                   value == null || value.trim().length < 6
-                                  ? 'Kamida 6 ta belgi bo‘lsin'
+                                  ? strings.t('auth_password_min')
                                   : null,
                             ),
-                            if (isLogin) ...[
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: _loading
-                                      ? null
-                                      : _openForgotPasswordDialog,
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.primary,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  child: Text(
-                                    strings.t('forgot_password'),
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (!isLogin) ...[
-                              const SizedBox(height: 10),
-                              InkWell(
-                                onTap: _loading
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _loading
                                     ? null
-                                    : () {
-                                        setState(() {
-                                          _acceptPrivacyPolicy =
-                                              !_acceptPrivacyPolicy;
-                                          _error = null;
-                                        });
-                                      },
-                                borderRadius: BorderRadius.circular(12),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 2,
-                                    vertical: 4,
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Checkbox(
-                                        value: _acceptPrivacyPolicy,
-                                        onChanged: _loading
-                                            ? null
-                                            : (value) {
-                                                setState(() {
-                                                  _acceptPrivacyPolicy =
-                                                      value ?? false;
-                                                  _error = null;
-                                                });
-                                              },
-                                        activeColor: AppColors.primary,
-                                        visualDensity: VisualDensity.compact,
-                                        materialTapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Expanded(
-                                        child: Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 10,
-                                          ),
-                                          child: RichText(
-                                            text: TextSpan(
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                height: 1.35,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.textMuted,
-                                              ),
-                                              children: [
-                                                TextSpan(
-                                                  text: '${strings.t('accept_privacy')} ',
-                                                ),
-                                                TextSpan(
-                                                text: strings.t('privacy_policy'),
-                                                style: TextStyle(
-                                                  color: AppColors.primary,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                                  recognizer:
-                                                      _privacyPolicyRecognizer,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                    : _openForgotPasswordDialog,
+                                child: Text(
+                                  strings.t('forgot_password'),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
                             if (_error != null) ...[
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 8),
                               Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(14),
@@ -563,13 +439,14 @@ class _AuthPageState extends State<AuthPage> {
                                   _error!,
                                   style: TextStyle(
                                     color: AppColors.danger,
-                                    fontSize: 13,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
                                     height: 1.35,
                                   ),
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 12),
                             SizedBox(
                               width: double.infinity,
                               height: 54,
@@ -581,41 +458,46 @@ class _AuthPageState extends State<AuthPage> {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(18),
                                   ),
-                                  textStyle: TextStyle(
-                                    fontSize: 15,
+                                  textStyle: const TextStyle(
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                child: Text(
-                                  _loading
-                                      ? 'Kutilmoqda...'
-                                      : isLogin
-                                      ? strings.t('login')
-                                      : strings.t('register'),
-                                ),
+                                child: _loading
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 3,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(strings.t('auth_continue')),
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 14),
                             Center(
-                              child: TextButton(
-                                onPressed: _loading
-                                    ? null
-                                    : () => _switchMode(
-                                        isLogin
-                                            ? AuthMode.register
-                                            : AuthMode.login,
-                                      ),
-                                child: Text(
-                                  isLogin
-                                      ? "Hisobingiz yo‘qmi? ${strings.t('register')}"
-                                      : "Hisobingiz bormi? ${strings.t('login')}",
-                                  textAlign: TextAlign.center,
+                              child: Text.rich(
+                                TextSpan(
                                   style: TextStyle(
-                                    color: _authPrimary,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.5,
+                                    height: 1.4,
+                                    color: AppColors.textSoft,
                                   ),
+                                  children: [
+                                    TextSpan(text: strings.t('tg_terms_a')),
+                                    TextSpan(
+                                      text: strings.t('tg_terms_link'),
+                                      recognizer: _privacyPolicyRecognizer,
+                                      style: TextStyle(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    TextSpan(text: strings.t('tg_terms_b')),
+                                  ],
                                 ),
+                                textAlign: TextAlign.center,
                               ),
                             ),
                           ],
@@ -629,41 +511,6 @@ class _AuthPageState extends State<AuthPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-String _normalizePhoneDigits(String value) {
-  final digits = value.replaceAll(RegExp(r'\D'), '');
-  if (digits.isEmpty) return '';
-  final local = digits.startsWith('998') ? digits.substring(3) : digits;
-  return local.length > 9 ? local.substring(0, 9) : local;
-}
-
-String _formatUzPhoneDigits(String value) {
-  final digits = _normalizePhoneDigits(value);
-  if (digits.isEmpty) return '';
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length && i < 9; i++) {
-    if (i == 2 || i == 5 || i == 7) buffer.write(' ');
-    buffer.write(digits[i]);
-  }
-  return buffer.toString();
-}
-
-class _UzPhoneInputFormatter extends TextInputFormatter {
-  const _UzPhoneInputFormatter();
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final digits = _normalizePhoneDigits(newValue.text);
-    final formatted = _formatUzPhoneDigits(digits);
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }
@@ -728,64 +575,6 @@ class _AuthBrand extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ModeTab extends StatelessWidget {
-  const _ModeTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        height: 48,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x1A007AFF),
-                    blurRadius: 14,
-                    offset: Offset(0, 7),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: selected ? Colors.white : const Color(0xFF9AA3B2),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : AppColors.text,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

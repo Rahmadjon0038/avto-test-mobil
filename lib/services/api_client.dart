@@ -74,6 +74,7 @@ class TelegramLoginStart {
 
 class ApiClient {
   static const Duration _readTimeout = Duration(seconds: 12);
+  static const Duration _authTimeout = Duration(seconds: 20);
   // Bitta umumiy klient: ulanish qayta ishlatiladi, har so'rovda yangi TLS qo'l berish bo'lmaydi.
   // Sekin internetda har bir so'rov shu hisobiga sezilarli tezlashadi.
   static final http.Client _client = http.Client();
@@ -183,15 +184,21 @@ class ApiClient {
   static Future<AuthSession> register({
     required String phone,
     required String password,
+    String fullName = '',
   }) async {
     final response = await _client.post(
       Uri.parse('$apiBaseUrl/api/auth/register'),
       headers: _jsonHeaders(),
-      body: jsonEncode({'phone': phone, 'password': password}),
-    );
+      body: jsonEncode({
+        'phone': phone,
+        'password': password,
+        if (fullName.isNotEmpty) 'fullName': fullName,
+      }),
+    ).timeout(_authTimeout);
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
-      throw Exception(
+      throw ApiException(
+        response.statusCode,
         body['error']?.toString() ?? 'Ro‘yxatdan o‘tish amalga oshmadi',
       );
     }
@@ -365,10 +372,13 @@ class ApiClient {
       Uri.parse('$apiBaseUrl/api/auth/login'),
       headers: _jsonHeaders(),
       body: jsonEncode({'phone': phone, 'password': password}),
-    );
+    ).timeout(_authTimeout);
     final body = _decodeBody(response);
     if (response.statusCode >= 400) {
-      throw Exception(body['error']?.toString() ?? 'Kirish amalga oshmadi');
+      throw ApiException(
+        response.statusCode,
+        body['error']?.toString() ?? 'Kirish amalga oshmadi',
+      );
     }
     final accessToken = body['accessToken']?.toString();
     final user = body['user'];

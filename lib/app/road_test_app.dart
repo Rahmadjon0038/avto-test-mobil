@@ -551,7 +551,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
           value: SystemUiOverlayStyle.dark,
           child: PhoneLoginScreen(
             onAuthenticated: _finishLogin,
-            onOtherMethod: () => _openAuthPage(AuthMode.login),
+            onOtherMethod: _openAuthPage,
             onLanguageChanged: _setLanguage,
             onClose: () => Navigator.of(context).maybePop(),
           ),
@@ -565,7 +565,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     await _handleAuthSuccess(session);
   }
 
-  Future<void> _openAuthPage(AuthMode initialMode) async {
+  Future<void> _openAuthPage() async {
     final navigator = _navigatorKey.currentState;
     if (navigator == null) return;
 
@@ -576,7 +576,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
           onRestored: () {
             if (mounted) setState(() {});
           },
-          child: AuthPage(initialMode: initialMode),
+          child: const AuthPage(),
         ),
       ),
     );

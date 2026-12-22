@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 String normalizeUzPhoneDigits(String value) {
   final digits = value.replaceAll(RegExp(r'\D'), '');
   if (digits.isEmpty) return '';
-  final local = digits.startsWith('998') ? digits.substring(3) : digits;
+  // 998 faqat 9 tadan ortiq raqam bo'lsa davlat kodi: "99 8.." bilan boshlanadigan raqamlar ham bor.
+  final local = digits.length > 9 && digits.startsWith('998')
+      ? digits.substring(3)
+      : digits;
   return local.length > 9 ? local.substring(0, 9) : local;
 }
 
