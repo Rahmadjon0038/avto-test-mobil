@@ -190,14 +190,12 @@ class _PasswordResetSheetState extends State<PasswordResetSheet>
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: verified
-                    ? const Color(0xFFDCFCE7)
-                    : AppColors.surfaceTint,
+                color: verified ? const Color(0xFF16A34A) : AppColors.primary,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
                 verified ? Icons.check_rounded : Icons.lock_reset_rounded,
-                color: verified ? const Color(0xFF16A34A) : AppColors.primary,
+                color: Colors.white,
               ),
             ),
             const SizedBox(width: 12),
@@ -230,7 +228,7 @@ class _PasswordResetSheetState extends State<PasswordResetSheet>
                     decoration: BoxDecoration(
                       color: i <= _step.index
                           ? AppColors.primary
-                          : AppColors.border.withValues(alpha: 0.6),
+                          : AppColors.border,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -382,7 +380,7 @@ class _PasswordResetSheetState extends State<PasswordResetSheet>
     Text(
       strings.t('password_reset_waiting_hint'),
       textAlign: TextAlign.center,
-      style: _bodyStyle.copyWith(color: AppColors.textMuted),
+      style: _bodyStyle,
     ),
     const SizedBox(height: 18),
     ..._errorContent(),
@@ -436,7 +434,7 @@ class _PasswordResetSheetState extends State<PasswordResetSheet>
       ),
     ),
     const SizedBox(height: 4),
-    Text(_phone, style: _bodyStyle.copyWith(color: AppColors.textMuted)),
+    Text(_phone, style: _bodyStyle.copyWith(fontWeight: FontWeight.w700)),
     const SizedBox(height: 14),
     _passwordField(
       _passwordController,
@@ -446,7 +444,7 @@ class _PasswordResetSheetState extends State<PasswordResetSheet>
         onPressed: () => setState(() => _obscure = !_obscure),
         icon: Icon(
           _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-          color: AppColors.textMuted,
+          color: AppColors.primary,
         ),
       ),
     ),
