@@ -16,6 +16,7 @@ import 'tickets_page.dart';
 import 'topics_page.dart';
 import 'marathon_page.dart';
 import 'videos_page.dart';
+import '../widgets/intro.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/language_flag.dart';
 import '../widgets/top_bar.dart';
@@ -85,7 +86,11 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 2),
-                TopBar(
+                IntroReveal(
+                  order: 0,
+                  rise: 0,
+                  child: TopBar(
+                  brandKey: Intro.logoKey,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -160,9 +165,12 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                ),
                 const SizedBox(height: 12),
                 if (showVideoLessons) ...[
-                Container(
+                IntroReveal(
+                  order: 1,
+                  child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -265,10 +273,11 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                ),
                 const SizedBox(height: 12),
                 ],
                 Column(
-                  children: [
+                  children: IntroReveal.stagger(2, [
                     _SectionCard(
                       icon: Icons.description_rounded,
                       iconColor: const Color(0xFF1D4ED8),
@@ -366,12 +375,15 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
+                  ]),
                 ),
                 const SizedBox(height: 16),
-                _TheorySection(session: session, onSessionUpdated: onSessionUpdated),
+                IntroReveal(
+                  order: 9,
+                  child: _TheorySection(session: session, onSessionUpdated: onSessionUpdated),
+                ),
                 const SizedBox(height: 16),
-                SocialLinksRow(links: socialLinks),
+                IntroReveal(order: 10, child: SocialLinksRow(links: socialLinks)),
               ],
             ),
           ),

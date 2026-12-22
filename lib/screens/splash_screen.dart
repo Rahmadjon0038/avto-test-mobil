@@ -3,18 +3,25 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_colors.dart';
+import '../widgets/intro.dart';
 
 /// Ochilish ekrani: "yashil chiroq" animatsiyasi.
 ///
 /// "T" sakraydi, yo'l chiziqlari birin-ketin yonadi, yashil nuqta chaqnaydi va
-/// "opshirdi.uz" yozuvi "T" ortidan sirg'alib chiqib, logotipni yig'adi.
+/// "opshirdi.uz" yozuvi "T" ortidan sirg'alib chiqib, logotipni yig'adi. So'ng logotip
+/// navbardagi joyiga uchib boradi va bosh sahifa ochiladi. Tanlangan yorug'/qorong'i
+/// rejimga mos chiziladi.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key, this.animate = true, this.onFinished});
+  const SplashScreen({super.key, this.animate = true, this.ready = true, this.onFinished});
 
   /// false bo'lsa tayyor logotip qimirlamay turadi.
   final bool animate;
+
+  /// Ilova ma'lumotlari yuklanib, ostida bosh sahifa chizilgan.
+  final bool ready;
 
   /// Animatsiya tugagach (yoki ekranga bosilgach) bir marta chaqiriladi.
   final VoidCallback? onFinished;
@@ -23,13 +30,26 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
   static const _duration = Duration(milliseconds: 2100);
   static const _dashCount = 6;
 
   late final AnimationController _controller = AnimationController(vsync: this, duration: _duration);
+  late final AnimationController _flight = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  )..addListener(() => Intro.progress.value = _reveal.value);
   bool _started = false;
+  bool _played = false;
+  bool _leaving = false;
   bool _finished = false;
+
+  /// Navbardagi logotip o'rni; bosh sahifa bo'lmasa (til tanlash va h.k.) null.
+  Rect? _target;
 
   static const _assets = [
     'assets/splash_base.png',
@@ -41,6 +61,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     'assets/splash_dash6.png',
     'assets/splash_dot.png',
     'assets/splash_text.png',
+    // Uchish oxiridagi va navbardagi rasm: o'lchami darrov ma'lum bo'lsin.
+    'assets/wordmark_day.png',
+    'assets/wordmark_night.png',
   ];
 
   @override
@@ -48,12 +71,22 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (!widget.animate || MediaQuery.of(context).disableAnimations) {
+    if (!widget.animate) {
+      _controller.value = 1;
+      return;
+    }
+    if (MediaQuery.of(context).disableAnimations) {
       _controller.value = 1;
       WidgetsBinding.instance.addPostFrameCallback((_) => _finish());
       return;
     }
     _play();
+  }
+
+  @override
+  void didUpdateWidget(SplashScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.ready && !old.ready) _leaveWhenReady();
   }
 
   Future<void> _play() async {
@@ -62,7 +95,34 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     if (!mounted || _finished) return;
     try {
       await _controller.forward().orCancel;
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    } on TickerCanceled {
+      return;
+    }
+    _played = true;
+    _leaveWhenReady();
+  }
+
+  /// Animatsiya ham, yuklash ham tugagach logotip navbarga uchadi.
+  void _leaveWhenReady() {
+    if (!mounted || _finished || _leaving || !_played || !widget.ready) return;
+    _leaving = true;
+    // Bosh sahifa shu kadrda chiziladi, shundan keyin logotip o'rni o'lchanadi.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fly());
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  Future<void> _fly() async {
+    if (!mounted || _finished) return;
+    final self = context.findRenderObject();
+    final logo = Intro.logoKey.currentContext?.findRenderObject();
+    if (self is RenderBox && logo is RenderBox && logo.hasSize && !logo.size.isEmpty) {
+      _target = MatrixUtils.transformRect(logo.getTransformTo(self), Offset.zero & logo.size);
+    }
+    try {
+      if (_target == null) Intro.progress.value = 1;
+      await _flight.forward().orCancel;
+      if (_target != null) await _reveal.forward().orCancel;
     } on TickerCanceled {
       return;
     }
@@ -72,6 +132,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   void _finish() {
     if (!mounted || _finished) return;
     _finished = true;
+    Intro.progress.value = 1;
     widget.onFinished?.call();
   }
 
@@ -84,6 +145,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   void dispose() {
     _controller.dispose();
+    _flight.dispose();
+    _reveal.dispose();
     super.dispose();
   }
 
@@ -95,36 +158,120 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _skip,
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              // Fon har doim och: tizimning ochilish ekrani bilan bir xil.
-              colors: [Color(0xFFFEFEFF), Color(0xFFE8EEF8)],
-            ),
-          ),
-          child: LayoutBuilder(
-            builder: (context, box) => AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) => _frame(box.biggest),
-            ),
-          ),
-        ),
+    final dark = AppColors.isDarkMode;
+    final content = LayoutBuilder(
+      builder: (context, box) => AnimatedBuilder(
+        animation: Listenable.merge([_controller, _flight]),
+        builder: (context, _) {
+          final flight = Curves.easeInOutCubic.transform(_flight.value);
+          final page = Stack(
+            children: [
+              // Fon eriydi va ostidagi bosh sahifa foni ko'rinadi.
+              Positioned.fill(
+                child: Opacity(
+                  opacity: 1 - flight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        // Fon tizimning ochilish ekrani bilan bir xil.
+                        colors: dark
+                            ? const [Color(0xFF0E1626), Color(0xFF111A2D)]
+                            : const [Color(0xFFFEFEFF), Color(0xFFE8EEF8)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: _flight.value == 0 ? _frame(box.biggest) : _flying(box.biggest, flight),
+              ),
+            ],
+          );
+          // Uchish boshlanguncha soat va batareya belgilari fonga mos.
+          if (flight > 0.5) return page;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+            child: page,
+          );
+        },
       ),
+    );
+
+    if (!widget.animate) return Scaffold(backgroundColor: AppColors.background, body: content);
+    // Bosh sahifa ochilayotganda bosishlar unga o'tadi.
+    return ValueListenableBuilder<double>(
+      valueListenable: Intro.progress,
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _skip, child: content),
+      builder: (context, progress, child) => IgnorePointer(ignoring: progress > 0, child: child),
     );
   }
 
+  /// Tayyor logotip 1734x377 birlikda chizilgan.
+  Rect _logoRect(Size screen) {
+    final width = math.min(screen.width * 0.82, 360.0);
+    return Rect.fromCenter(center: screen.center(Offset.zero), width: width, height: 377 * width / 1734);
+  }
+
+  /// Yig'ilgan logotip o'rtadan navbardagi o'rniga boradi. Bosh sahifa yo'q bo'lsa shunchaki so'nadi.
+  Widget _flying(Size screen, double flight) {
+    final logo = _logoRect(screen);
+    final target = _target;
+    final rect = target == null ? logo : Rect.lerp(logo, target, flight)!;
+    final image = AppColors.isDarkMode ? 'assets/wordmark_night.png' : 'assets/wordmark_day.png';
+    // Qatlamlardan yig'ilgan logotip yo'lda navbardagi rasmning o'ziga aylanadi.
+    final swap = (flight / 0.35).clamp(0.0, 1.0);
+    final unit = rect.width / 1734;
+    final letter = Size(413 * unit, 377 * unit);
+
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: rect,
+          child: Opacity(
+            opacity: target == null ? 1 - flight : 1,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (swap < 1)
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 1 - swap,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(child: _wordText()),
+                          Positioned.fromRect(rect: Offset.zero & letter, child: _letter(letter)),
+                        ],
+                      ),
+                    ),
+                  ),
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: swap,
+                    child: Image.asset(image, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _wordText() => Image.asset(
+    'assets/splash_text.png',
+    color: AppColors.isDarkMode ? Colors.white : const Color(0xFF0B1530),
+    fit: BoxFit.fill,
+  );
+
   Widget _frame(Size screen) {
-    // Tayyor logotip 1734x377 birlikda chizilgan; "T" uning chap 413 birligini egallaydi.
-    final logoWidth = math.min(screen.width * 0.82, 360.0);
+    // "T" tayyor logotipning chap 413 birligini egallaydi.
+    final logo = _logoRect(screen);
+    final logoWidth = logo.width;
     final unit = logoWidth / 1734;
-    final logo = Rect.fromCenter(center: screen.center(Offset.zero), width: logoWidth, height: 377 * unit);
 
     // Boshida "T" tizim ochilish ekranidagi o'lchamda, markazda turadi.
     final startWidth = Platform.isIOS ? 124.0 : 118.0;
@@ -157,7 +304,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               offset: Offset(-logoWidth * 0.3 * (1 - text), 0),
               child: Opacity(
                 opacity: text,
-                child: Image.asset('assets/splash_text.png', color: const Color(0xFF0B1530), fit: BoxFit.fill),
+                child: _wordText(),
               ),
             ),
           ),

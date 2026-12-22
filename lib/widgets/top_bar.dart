@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
 import 'brand_wordmark.dart';
+import 'intro.dart';
 
 class TopBar extends StatelessWidget {
   const TopBar({
@@ -12,6 +13,7 @@ class TopBar extends StatelessWidget {
     this.borderColor,
     this.shadowColor,
     this.brandColor,
+    this.brandKey,
   });
 
   final Widget? leading;
@@ -20,6 +22,9 @@ class TopBar extends StatelessWidget {
   final Color? borderColor;
   final Color? shadowColor;
   final Color? brandColor;
+
+  /// Berilsa (bosh sahifa), ochilish animatsiyasidagi logotip shu joyga qo'nadi.
+  final GlobalKey? brandKey;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +63,15 @@ class TopBar extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: BrandWordmark(color: brandColor),
+                    child: brandKey == null
+                        ? BrandWordmark(color: brandColor)
+                        // Animatsiyadagi logotip qo'nguncha joy bo'sh turadi.
+                        : ValueListenableBuilder<double>(
+                            valueListenable: Intro.progress,
+                            child: BrandWordmark(key: brandKey, color: brandColor),
+                            builder: (context, progress, child) =>
+                                Opacity(opacity: progress < 1 ? 0 : 1, child: child),
+                          ),
                   ),
                 ),
               ),

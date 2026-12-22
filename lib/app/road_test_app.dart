@@ -20,6 +20,7 @@ import '../screens/theory/theory_common.dart';
 import '../services/app_prefs.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/force_update_screen.dart';
+import '../widgets/intro.dart';
 import '../widgets/social_links.dart';
 import '../widgets/ui_scale.dart';
 import '../services/api_client.dart';
@@ -29,7 +30,10 @@ import '../services/theme_mode_store.dart';
 import '../l10n/app_strings.dart';
 
 class TopshirdiApp extends StatefulWidget {
-  const TopshirdiApp({super.key});
+  const TopshirdiApp({super.key, this.initialThemeMode = ThemeMode.light});
+
+  /// Oxirgi tanlangan rejim: ochilish animatsiyasi birinchi kadrdanoq shunda chiziladi.
+  final ThemeMode initialThemeMode;
 
   @override
   State<TopshirdiApp> createState() => _TopshirdiAppState();
@@ -44,7 +48,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
   /// Ochilish animatsiyasi ilova ishga tushganda bir marta ko'rsatiladi.
   bool _introDone = false;
   bool _passwordChangePromptShown = false;
-  ThemeMode _themeMode = ThemeMode.light;
+  late ThemeMode _themeMode;
   bool _offline = false;
   String? _languageCode;
   AppBootstrapConfig? _appConfig;
@@ -54,6 +58,10 @@ class _TopshirdiAppState extends State<TopshirdiApp>
   @override
   void initState() {
     super.initState();
+    _themeMode = widget.initialThemeMode;
+    AppColors.setDarkMode(_themeMode == ThemeMode.dark);
+    // Bosh sahifa ochilish animatsiyasi tugaguncha yashirin turadi.
+    Intro.progress.value = 0;
     WidgetsBinding.instance.addObserver(this);
     _initializeApp();
   }
@@ -518,18 +526,26 @@ class _TopshirdiAppState extends State<TopshirdiApp>
         // Majburiy yangilash oynasi barcha sahifalar ustida turadi.
         builder: (context, child) => UiScale(
           child: Stack(
-            children: [child!, ?_forceUpdateScreen()],
+            children: [
+              child!,
+              // Ochilish animatsiyasi bosh sahifa ustida turadi: logotip navbarga uchib boradi.
+              if (!_introDone)
+                Positioned.fill(
+                  child: SplashScreen(
+                    ready: !_loading,
+                    onFinished: () {
+                      if (mounted) setState(() => _introDone = true);
+                    },
+                  ),
+                ),
+              ?_forceUpdateScreen(),
+            ],
           ),
         ),
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
-        home: _loading || !_introDone
-            ? SplashScreen(
-                animate: !_introDone,
-                onFinished: () {
-                  if (!_introDone) setState(() => _introDone = true);
-                },
-              )
+        home: _loading
+            ? const SplashScreen(animate: false)
             : _languageCode == null
             ? LanguageSelectionPage(onSelected: _setLanguage)
             : _offline
