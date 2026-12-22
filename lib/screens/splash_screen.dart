@@ -20,7 +20,14 @@ class SplashScreen extends StatelessWidget {
         ),
         child: const Center(
           // Fon har doim och, shuning uchun yozuv rangi ham doimiy.
-          child: BrandWordmark(fontSize: 36, color: Color(0xFF0B1530)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image(image: AssetImage('assets/logo.png'), width: 140, height: 140),
+              SizedBox(height: 16),
+              BrandWordmark(fontSize: 32, color: Color(0xFF0B1530), withMark: false),
+            ],
+          ),
         ),
       ),
     );
