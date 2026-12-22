@@ -421,7 +421,7 @@ class _CheatSheetPageState extends State<_CheatSheetPage> {
                     child: OutlinedButton.icon(
                       onPressed: () => _go(_index - 1),
                       icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                      label: Text(pick(widget.sheets[_index - 1]['title']), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: Text(pick(widget.sheets[_index - 1]['title']), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
                   ),
                 if (_index > 0 && _index < widget.sheets.length - 1) const SizedBox(width: 8),
@@ -431,7 +431,7 @@ class _CheatSheetPageState extends State<_CheatSheetPage> {
                       onPressed: () => _go(_index + 1),
                       iconAlignment: IconAlignment.end,
                       icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                      label: Text(pick(widget.sheets[_index + 1]['title']), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: Text(pick(widget.sheets[_index + 1]['title']), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
                   ),
               ],

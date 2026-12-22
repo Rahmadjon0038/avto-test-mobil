@@ -12,6 +12,7 @@ import '../services/api_client.dart';
 import '../services/offline_cache_store.dart';
 import '../services/question_page_settings_store.dart';
 import '../utils/friendly_error_message.dart';
+import '../utils/option_shuffle.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_result_modal.dart';
@@ -35,7 +36,7 @@ class TopicTestPage extends StatefulWidget {
   State<TopicTestPage> createState() => _TopicTestPageState();
 }
 
-class _TopicTestPageState extends State<TopicTestPage> {
+class _TopicTestPageState extends State<TopicTestPage> with OptionShuffle<TopicTestPage> {
   final TwoStepConfirm _twoStep = TwoStepConfirm();
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late Future<List<TopicQuestion>> _questionsFuture;
@@ -44,6 +45,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
   int? _selectedIndex;
   bool _resultShown = false;
   bool _autoAdvanceEnabled = true;
+  bool _shuffleQuestions = false;
   List<TopicQuestion>? _loadedQuestions;
   final Map<String, String> _audioOverrides = {};
   late AuthSession _activeSession;
@@ -60,6 +62,14 @@ class _TopicTestPageState extends State<TopicTestPage> {
     _languageCode = AppLanguageStore.currentCode;
     _questionsFuture = _loadQuestions();
     _loadSettings();
+  }
+
+  /// Sozlama yoqilgan bo'lsa savollar har safar boshqa tartibda chiqadi.
+  Future<List<TopicQuestion>> _ordered(List<TopicQuestion> questions) async {
+    final settings = await QuestionPageSettingsStore.load();
+    _shuffleQuestions = settings.shuffleQuestions;
+    if (!_shuffleQuestions) return questions;
+    return List<TopicQuestion>.of(questions)..shuffle();
   }
 
   @override
@@ -89,7 +99,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
           audioUrls: questions.map((question) => question.audio),
         ),
       );
-      return questions;
+      return await _ordered(questions);
     } on ApiException catch (error) {
       final refreshToken = _activeSession.refreshToken;
       if (error.statusCode != 401 ||
@@ -115,7 +125,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
           audioUrls: questions.map((question) => question.audio),
         ),
       );
-      return questions;
+      return await _ordered(questions);
     }
   }
 
@@ -124,6 +134,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
     if (!mounted) return;
     setState(() {
       _autoAdvanceEnabled = settings.autoAdvance;
+      _shuffleQuestions = settings.shuffleQuestions;
     });
   }
 
@@ -244,10 +255,20 @@ class _TopicTestPageState extends State<TopicTestPage> {
                         _SettingsButton(
                           onTap: () => showQuestionPageSettingsSheet(
                             context: context,
-                            shuffleQuestions: false,
+                            shuffleQuestions: _shuffleQuestions,
                             autoAdvance: _autoAdvanceEnabled,
-                            showShuffleQuestions: false,
-                            onShuffleChanged: (_) {},
+                            onShuffleChanged: (value) {
+                              setState(() {
+                                _shuffleQuestions = value;
+                                _currentIndex = 0;
+                                _selectedIndex = null;
+                                _answers.clear();
+                                _resultShown = false;
+                                _loadedQuestions = null;
+                                _questionsFuture = QuestionPageSettingsStore.setShuffleQuestions(value)
+                                    .then((_) => _loadQuestions());
+                              });
+                            },
                             onAutoAdvanceChanged: (value) {
                               setState(() {
                                 _autoAdvanceEnabled = value;
@@ -308,7 +329,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  QuestionText(
                                     question.text,
                                     style: TextStyle(
                                       fontSize: 15,
@@ -331,7 +352,8 @@ class _TopicTestPageState extends State<TopicTestPage> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            ...List.generate(question.options.length, (index) {
+                            ...List.generate(question.options.length, (position) {
+                              final index = optionOrder(question.options)[position];
                               final selected = _selectedIndex == index;
                               final isCorrect = index == question.correctIndex;
                               final showResult = _selectedIndex != null;

@@ -11,6 +11,7 @@ import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache_store.dart';
 import '../services/question_page_settings_store.dart';
+import '../utils/option_shuffle.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_result_modal.dart';
@@ -28,7 +29,7 @@ class MarathonPage extends StatefulWidget {
   State<MarathonPage> createState() => _MarathonPageState();
 }
 
-class _MarathonPageState extends State<MarathonPage> {
+class _MarathonPageState extends State<MarathonPage> with OptionShuffle<MarathonPage> {
   final TwoStepConfirm _twoStep = TwoStepConfirm();
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late String _accessToken;
@@ -672,7 +673,7 @@ class _MarathonPageState extends State<MarathonPage> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      QuestionText(
                                         question.text,
                                         style: TextStyle(
                                           fontSize: 15,
@@ -697,9 +698,8 @@ class _MarathonPageState extends State<MarathonPage> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                ...List.generate(question.options.length, (
-                                  index,
-                                ) {
+                                ...List.generate(question.options.length, (position) {
+                                  final index = optionOrder(question.options)[position];
                                   final selected =
                                       _answers[question.id] == index;
                                   final isCorrect =

@@ -15,6 +15,7 @@ import '../services/offline_cache_store.dart';
 import '../services/question_page_settings_store.dart';
 import '../services/ticket_test_progress_store.dart';
 import '../utils/friendly_error_message.dart';
+import '../utils/option_shuffle.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_swipe_detector.dart';
@@ -38,7 +39,7 @@ class TicketTestPage extends StatefulWidget {
   State<TicketTestPage> createState() => _TicketTestPageState();
 }
 
-class _TicketTestPageState extends State<TicketTestPage> {
+class _TicketTestPageState extends State<TicketTestPage> with OptionShuffle<TicketTestPage> {
   final TwoStepConfirm _twoStep = TwoStepConfirm();
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late Future<List<TopicQuestion>> _questionsFuture;
@@ -51,7 +52,6 @@ class _TicketTestPageState extends State<TicketTestPage> {
   bool _shuffleQuestions = false;
   bool _autoAdvanceEnabled = true;
   List<TopicQuestion>? _loadedQuestions;
-  List<int> _currentOptionOrder = <int>[];
   final Map<String, String> _audioOverrides = {};
   late String _accessToken;
   String? _languageCode;
@@ -81,7 +81,6 @@ class _TicketTestPageState extends State<TicketTestPage> {
       _selectedIndex = null;
       _resultShown = false;
       _loadedQuestions = null;
-      _currentOptionOrder = <int>[];
     });
   }
 
@@ -225,46 +224,6 @@ class _TicketTestPageState extends State<TicketTestPage> {
       _selectedIndex = _answerFor(_currentIndex);
       _resultShown = draft?.completed ?? false;
     });
-    _refreshCurrentOptionOrder(forceNew: false);
-  }
-
-  List<int> _buildCurrentOptionOrder(TopicQuestion question, {required bool forceNew}) {
-    final order = List<int>.generate(question.options.length, (index) => index);
-    if (!_shuffleQuestions || order.length < 2) {
-      return order;
-    }
-
-    final baseSeed = _shuffleSeed ?? DateTime.now().microsecondsSinceEpoch;
-    final visitSeed = forceNew ? DateTime.now().microsecondsSinceEpoch : (_currentIndex + 1);
-    order.shuffle(math.Random(baseSeed ^ _stableHash(question.id.trim()) ^ visitSeed));
-    return order;
-  }
-
-  void _refreshCurrentOptionOrder({required bool forceNew}) {
-    final questions = _loadedQuestions;
-    if (!mounted || questions == null || questions.isEmpty) return;
-    if (_currentIndex < 0 || _currentIndex >= questions.length) return;
-
-    final question = questions[_currentIndex];
-    final nextOrder = _buildCurrentOptionOrder(question, forceNew: forceNew);
-    final canonicalAnswer = _answerFor(_currentIndex);
-    final nextSelectedIndex = canonicalAnswer == null ? null : nextOrder.indexOf(canonicalAnswer);
-
-    setState(() {
-      _currentOptionOrder = nextOrder;
-      _selectedIndex = nextSelectedIndex != null && nextSelectedIndex >= 0 ? nextSelectedIndex : null;
-    });
-  }
-
-  int? _canonicalAnswerForDisplayIndex(int displayIndex) {
-    if (displayIndex < 0 || displayIndex >= _currentOptionOrder.length) return null;
-    return _currentOptionOrder[displayIndex];
-  }
-
-  int? _displayIndexForCanonicalAnswer(int canonicalIndex) {
-    if (canonicalIndex < 0 || canonicalIndex >= _currentOptionOrder.length) return null;
-    final displayIndex = _currentOptionOrder.indexOf(canonicalIndex);
-    return displayIndex < 0 ? null : displayIndex;
   }
 
   @override
@@ -316,9 +275,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                   questions.map((item) => item.image).toList(),
                   _currentIndex,
                 );
-                final optionOrder = _currentOptionOrder.length == question.options.length
-                    ? _currentOptionOrder
-                    : List<int>.generate(question.options.length, (index) => index);
+                final order = optionOrder(question.options);
                 final locked = _resultShown;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,7 +399,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  QuestionText(
                                     question.text,
                                     style: TextStyle(
                                       fontSize: 15,
@@ -465,9 +422,10 @@ class _TicketTestPageState extends State<TicketTestPage> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            ...List.generate(question.options.length, (index) {
+                            ...List.generate(question.options.length, (position) {
+                              final index = order[position];
                               final selected = _selectedIndex == index;
-                              final isCorrect = index == _displayIndexForCanonicalAnswer(question.correctIndex);
+                              final isCorrect = index == question.correctIndex;
                               final showResult = _selectedIndex != null;
                               final pending = _twoStep.isPending('${question.id}:$index');
                               final backgroundColor = pending
@@ -509,12 +467,10 @@ class _TicketTestPageState extends State<TicketTestPage> {
  return;
  }
 
-                                            final canonicalIndex = _canonicalAnswerForDisplayIndex(index);
-                                            if (canonicalIndex == null) return;
                                             setState(() {
                                               _selectedIndex = index;
                                             });
-                                            _saveAnswer(_currentIndex, canonicalIndex);
+                                            _saveAnswer(_currentIndex, index);
                                             final questions = _loadedQuestions;
                                             if (_autoAdvanceEnabled &&
                                                 questions != null &&
@@ -556,7 +512,7 @@ class _TicketTestPageState extends State<TicketTestPage> {
                                           const SizedBox(width: 12),
                                           Expanded(
                                             child: Text(
-                                              question.options[optionOrder[index]],
+                                              question.options[index],
                                               style: TextStyle(
                                                 fontSize: 13.5,
                                                 height: 1.3,
@@ -674,8 +630,8 @@ class _TicketTestPageState extends State<TicketTestPage> {
     if (questions == null || _currentIndex >= questions.length - 1) return;
     setState(() {
       _currentIndex += 1;
+      _selectedIndex = _answerFor(_currentIndex);
     });
-    _refreshCurrentOptionOrder(forceNew: true);
     _persistDraft();
     _scrollCurrentQuestionIntoView();
   }
@@ -684,8 +640,8 @@ class _TicketTestPageState extends State<TicketTestPage> {
     if (_currentIndex <= 0) return;
     setState(() {
       _currentIndex -= 1;
+      _selectedIndex = _answerFor(_currentIndex);
     });
-    _refreshCurrentOptionOrder(forceNew: true);
     _persistDraft();
     _scrollCurrentQuestionIntoView();
   }
@@ -699,7 +655,6 @@ class _TicketTestPageState extends State<TicketTestPage> {
       _resultShown = false;
       _loadedQuestions = null;
       _savedDraft = null;
-      _currentOptionOrder = <int>[];
       _questionsFuture = _loadQuestions();
     });
   }
@@ -782,19 +737,6 @@ class _TicketTestPageState extends State<TicketTestPage> {
         percent: percent,
       );
     }
-  }
-
-  int _stableHash(String value) {
-    var hash = 0;
-    for (final codeUnit in value.codeUnits) {
-      hash = 0x1fffffff & (hash + codeUnit);
-      hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
-      hash ^= (hash >> 6);
-    }
-    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
-    hash ^= (hash >> 11);
-    hash = 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
-    return hash;
   }
 
   Map<String, int> _answersByQuestionId(List<TopicQuestion> questions) {

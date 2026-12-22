@@ -11,6 +11,7 @@ import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../services/question_page_settings_store.dart';
 import '../utils/friendly_error_message.dart';
+import '../utils/option_shuffle.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_result_modal.dart';
@@ -36,7 +37,7 @@ class CustomTestPage extends StatefulWidget {
 
 int _newPoolSeed() => math.Random().nextInt(0x7fffffff) + 1;
 
-class _CustomTestPageState extends State<CustomTestPage> {
+class _CustomTestPageState extends State<CustomTestPage> with OptionShuffle<CustomTestPage> {
   final TwoStepConfirm _twoStep = TwoStepConfirm();
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
   late Future<List<TopicQuestion>> _questionsFuture;
@@ -291,7 +292,7 @@ class _CustomTestPageState extends State<CustomTestPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  QuestionText(
                                     question.text,
                                     style: TextStyle(
                                       fontSize: 15,
@@ -314,7 +315,8 @@ class _CustomTestPageState extends State<CustomTestPage> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            ...List.generate(question.options.length, (index) {
+                            ...List.generate(question.options.length, (position) {
+                              final index = optionOrder(question.options)[position];
                               final selected = _selectedIndex == index;
                               final isCorrect = index == question.correctIndex;
                               final showResult = _selectedIndex != null;

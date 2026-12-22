@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/media_urls.dart';
+import '../services/app_prefs.dart';
 import 'question_network_image.dart';
 
 /// Test ekranlarining ixcham o'lchamlari — hamma test sahifalarida bir xil bo'lishi uchun.
@@ -18,9 +21,31 @@ class TestMetrics {
   static const EdgeInsets optionPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
   static const double optionBadge = 24;
 
-  /// Savol rasmi balandligi ekranga moslashadi: kichik telefonda variantlar pastga tushib ketmasin.
-  static double imageHeight(BuildContext context) =>
-      (MediaQuery.of(context).size.height * 0.22).clamp(130.0, 210.0);
+  /// Savol rasmi 16:9 shaklida butun kenglikni egallaydi (rasmlar shu nisbatda), shunda har qanday
+  /// interfeys o'lchamida yonida bo'sh joy qolmaydi. Kichik ekranda variantlar pastga tushib
+  /// ketmasligi uchun balandlik ekranning bir qismidan oshmaydi.
+  static double imageHeight(BuildContext context, double width) => math
+      .min(width * 9 / 16, MediaQuery.sizeOf(context).height * 0.27)
+      .clamp(130.0, 320.0);
+}
+
+/// Savol matni: sozlamaga qarab chapda yoki markazda.
+class QuestionText extends StatelessWidget {
+  const QuestionText(this.text, {super.key, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppPrefs.centerQuestion,
+      builder: (context, centered, _) => SizedBox(
+        width: double.infinity,
+        child: Text(text, textAlign: centered ? TextAlign.center : TextAlign.start, style: style),
+      ),
+    );
+  }
 }
 
 /// Savol rasmi: to'liq ko'rinadi (qirqilmaydi), balandligi ekranga moslashadi.
@@ -31,13 +56,17 @@ class TestQuestionImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = TestMetrics.imageHeight(context);
-    return SizedBox(
-      width: double.infinity,
-      height: height,
-      child: imageUrl == defaultQuestionImageAsset
-          ? Image.asset(imageUrl, width: double.infinity, height: height, fit: BoxFit.cover)
-          : QuestionNetworkImage(rawImage: imageUrl, width: double.infinity, height: height, fit: BoxFit.contain),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = TestMetrics.imageHeight(context, constraints.maxWidth);
+        return SizedBox(
+          width: double.infinity,
+          height: height,
+          child: imageUrl == defaultQuestionImageAsset
+              ? Image.asset(imageUrl, width: double.infinity, height: height, fit: BoxFit.cover)
+              : QuestionNetworkImage(rawImage: imageUrl, width: double.infinity, height: height, fit: BoxFit.contain),
+        );
+      },
     );
   }
 }

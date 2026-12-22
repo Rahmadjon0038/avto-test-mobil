@@ -9,6 +9,7 @@ import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../services/question_page_settings_store.dart';
 import '../utils/friendly_error_message.dart';
+import '../utils/option_shuffle.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_result_modal.dart';
 import '../widgets/question_swipe_detector.dart';
@@ -25,7 +26,7 @@ class MistakesPage extends StatefulWidget {
   State<MistakesPage> createState() => _MistakesPageState();
 }
 
-class _MistakesPageState extends State<MistakesPage> {
+class _MistakesPageState extends State<MistakesPage> with OptionShuffle<MistakesPage> {
   final TwoStepConfirm _twoStep = TwoStepConfirm();
   late Future<List<MistakeQuestion>> _mistakesFuture;
   final Map<String, int> _answers = <String, int>{};
@@ -331,6 +332,7 @@ class _MistakesPageState extends State<MistakesPage> {
                   _QuestionCard(
                     key: _questionCardKey,
                     question: currentQuestion,
+                    optionOrder: optionOrder(currentQuestion.options),
                     selectedIndex: selected,
                     pendingIndex: List<int>.generate(currentQuestion.options.length, (i) => i)
                         .where((i) => _twoStep.isPending('${currentQuestion.id}:$i'))
@@ -396,6 +398,7 @@ class _MistakesPageState extends State<MistakesPage> {
   void _restartPractice() {
     _practiceAdvanceTimer?.cancel();
     setState(() {
+      reshuffleOptions();
       _answers.clear();
       _currentIndex = 0;
       _practiceFinished = false;
@@ -795,7 +798,7 @@ class _MistakeCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            QuestionText(
               question.text,
               style: TextStyle(
                 fontSize: 14.6,
@@ -815,6 +818,7 @@ class _MistakeCard extends StatelessWidget {
             ],
             const SizedBox(height: 10),
             _CompactOptionList(
+              order: List<int>.generate(question.options.length, (i) => i),
               options: question.options,
               selectedIndex: question.wrongAnswer,
               correctIndex: question.correctIndex,
@@ -888,6 +892,7 @@ class _MistakeCard extends StatelessWidget {
 
 class _CompactOptionList extends StatelessWidget {
   const _CompactOptionList({
+    required this.order,
     required this.options,
     required this.selectedIndex,
     required this.correctIndex,
@@ -903,11 +908,15 @@ class _CompactOptionList extends StatelessWidget {
   final ValueChanged<int>? onSelect;
   final int? pendingIndex;
 
+  /// Ekrandagi har bir o'rinda turadigan variantning asl raqami.
+  final List<int> order;
+
   @override
   Widget build(BuildContext context) {
     return Column(
-      children: List.generate(options.length, (index) {
-        if (index > 0) {
+      children: List.generate(options.length, (position) {
+        final index = order[position];
+        if (position > 0) {
           return Padding(
             padding: const EdgeInsets.only(top: 8),
             child: _CompactOptionListItem(
@@ -1147,6 +1156,7 @@ class _QuestionNavigator extends StatelessWidget {
 
 class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
+    required this.optionOrder,
     super.key,
     required this.question,
     required this.selectedIndex,
@@ -1157,6 +1167,7 @@ class _QuestionCard extends StatelessWidget {
 
   final MistakeQuestion question;
   final int? pendingIndex;
+  final List<int> optionOrder;
   final int? selectedIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onDeleteTap;
@@ -1201,7 +1212,7 @@ class _QuestionCard extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 58, top: 2),
-                  child: Text(
+                  child: QuestionText(
                     question.text,
                     style: TextStyle(
                       fontSize: 15,
@@ -1254,6 +1265,7 @@ class _QuestionCard extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           _CompactOptionList(
+            order: optionOrder,
             options: question.options,
             selectedIndex: selectedIndex,
             correctIndex: question.correctIndex,

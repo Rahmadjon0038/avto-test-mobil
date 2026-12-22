@@ -9,6 +9,7 @@ import '../models/exam_question.dart';
 import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache_store.dart';
+import '../utils/option_shuffle.dart';
 import '../widgets/question_explanation_footer.dart';
 import '../widgets/question_network_image.dart';
 import '../widgets/question_result_modal.dart';
@@ -28,7 +29,7 @@ class ExamPage extends StatefulWidget {
   State<ExamPage> createState() => _ExamPageState();
 }
 
-class _ExamPageState extends State<ExamPage> {
+class _ExamPageState extends State<ExamPage> with OptionShuffle<ExamPage> {
   final TwoStepConfirm _twoStep = TwoStepConfirm();
   bool _autoAdvanceEnabled = true;
   final QuestionImagePreloader _imagePreloader = QuestionImagePreloader();
@@ -828,7 +829,7 @@ class _ExamPageState extends State<ExamPage> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Text(
+                                            QuestionText(
                                               question.text,
                                               style: TextStyle(
                                                 fontSize: 15,
@@ -854,9 +855,8 @@ class _ExamPageState extends State<ExamPage> {
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      ...List.generate(question.options.length, (
-                                        index,
-                                      ) {
+                                      ...List.generate(question.options.length, (position) {
+                                        final index = optionOrder(question.options)[position];
                                         final selected =
                                             _answers[question.id] == index;
                                         final isCorrect =
@@ -944,7 +944,7 @@ _saveAnswer(_currentIndex, index);
                                                               )
                                                             : Center(
                                                                 child: Text(
-                                                                  'F${index + 1}',
+                                                                  'F${position + 1}',
                                                                   style: TextStyle(
                                                                     fontSize: 10.5,
                                                                     fontWeight: FontWeight.w900,
