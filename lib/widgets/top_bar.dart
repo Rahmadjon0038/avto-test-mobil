@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import 'brand_wordmark.dart';
 
 class TopBar extends StatelessWidget {
   const TopBar({
@@ -57,7 +58,7 @@ class TopBar extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: _BrandMark(color: brandColor ?? AppColors.primary),
+                    child: BrandWordmark(color: brandColor),
                   ),
                 ),
               ),
@@ -107,44 +108,5 @@ class TopBarButton extends StatelessWidget {
     );
     final label = tooltip;
     return label == null ? button : Semantics(label: label, button: true, child: button);
-  }
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset(
-          'assets/logo.png',
-          width: 24,
-          height: 24,
-          fit: BoxFit.contain,
-        ),
-        const SizedBox(width: 8),
-        Text.rich(
-          TextSpan(
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              height: 1.0,
-              letterSpacing: -0.3,
-              fontStyle: FontStyle.italic,
-            ),
-            children: [
-              TextSpan(
-                text: 'Topshirdi',
-                style: TextStyle(color: color),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 }

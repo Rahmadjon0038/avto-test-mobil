@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../screens/theory/theory_common.dart' show signAsset;
+import 'brand_wordmark.dart';
 
 /// Kirish sahifasidagi rasm: o'rtada logotip, atrofida ilovadagi yo'l belgilari.
 /// Berilgan balandlikka butunligicha kichrayib yoki kattalashib sig'adi.
@@ -30,16 +31,23 @@ class LoginHero extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  left: 104,
-                  top: 66,
-                  child: _tile(
-                    size: 112,
-                    radius: 30,
-                    padding: 4,
-                    // Rasmning oq foni to'rtburchak: burchaklari kartochkadan chiqmasin.
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(26),
-                      child: Image.asset('assets/logo.png', cacheWidth: 360),
+                  left: 70,
+                  top: 92,
+                  child: Container(
+                    width: 180,
+                    height: 62,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x1F1D3A8A), blurRadius: 16, offset: Offset(0, 8)),
+                      ],
+                    ),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: BrandWordmark(fontSize: 26, color: Color(0xFF0B1530)),
                     ),
                   ),
                 ),

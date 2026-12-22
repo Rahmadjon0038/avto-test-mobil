@@ -666,7 +666,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       backgroundColor: Colors.white,
       borderColor: _border,
       shadowColor: const Color(0x14000000),
-      brandColor: _primary,
+      brandColor: const Color(0xFF0B1530),
       leading: widget.onClose == null
           ? null
           : TopBarButton(

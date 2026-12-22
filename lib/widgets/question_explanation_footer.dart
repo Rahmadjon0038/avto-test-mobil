@@ -10,6 +10,8 @@ import 'package:record/record.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_colors.dart';
+import 'audio_player_controls.dart';
+import 'explanation_text.dart';
 import '../core/app_constants.dart';
 import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
@@ -345,7 +347,7 @@ Future<void> showQuestionTextExplanationSheet({
                   width: double.infinity,
                   // Uzun izoh ekrandan chiqib ketmasin: oyna balandligi cheklanadi, matn aylanadi.
                   constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.82),
-                  padding: EdgeInsets.fromLTRB(18, 8, 18, sheetBottomInset(dialogContext)),
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, sheetBottomInset(dialogContext)),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.vertical(
@@ -384,7 +386,7 @@ Future<void> showQuestionTextExplanationSheet({
                             Text(
                               strings.t('text_explanation'),
                               style: TextStyle(
-                                fontSize: 17,
+                                fontSize: 19,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.text,
                               ),
@@ -405,15 +407,10 @@ Future<void> showQuestionTextExplanationSheet({
                           child: SingleChildScrollView(
                             child: SizedBox(
                               width: double.infinity,
-                              child: Text(
+                              child: ExplanationText(
                                 explanation.trim().isNotEmpty
                                     ? explanation
                                     : strings.t('no_explanation'),
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  height: 1.5,
-                                  color: AppColors.text,
-                                ),
                               ),
                             ),
                           ),
@@ -597,7 +594,10 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
     });
     _player.onPlayerStateChanged.listen((state) {
       if (!mounted) return;
-      setState(() => _playerState = state);
+      setState(() {
+        _playerState = state;
+        if (state == PlayerState.completed) _position = Duration.zero;
+      });
     });
     _load();
   }
@@ -614,12 +614,16 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
         throw Exception('Audio manzili topilmadi');
       }
       _tempAudioFile = source.temporary ? source.file : null;
+      // Tugagach manba saqlanib qolsin: play bosilsa boshidan eshittiradi.
+      await _player.setReleaseMode(ReleaseMode.stop);
       await _player.setSourceDeviceFile(
         source.file.path,
         mimeType: source.mimeType,
       );
       if (!mounted) return;
       setState(() => _loading = false);
+      // Saytdagidek: oyna ochilishi bilan eshittirish boshlanadi (adminda emas).
+      if (!_isAdmin) await _player.resume();
     } on MissingPluginException {
       if (!mounted) return;
       setState(() {
@@ -678,6 +682,12 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
       return;
     }
     await _player.resume();
+  }
+
+  Future<void> _seek(Duration position) async {
+    if (_loading || _error != null) return;
+    setState(() => _position = position);
+    await _player.seek(position);
   }
 
   String _formatClock(Duration duration) {
@@ -894,13 +904,6 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final progress = _duration.inMilliseconds == 0
-        ? 0.0
-        : (_position.inMilliseconds / _duration.inMilliseconds)
-              .clamp(0.0, 1.0)
-              .toDouble();
-    final remaining = _duration - _position;
-
     return MediaQuery.removePadding(
       context: context,
       removeBottom: true,
@@ -940,13 +943,13 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
                   Icon(
                     Icons.volume_up_outlined,
                     color: AppColors.primary,
-                    size: 18,
+                    size: 20,
                   ),
                   const SizedBox(width: 7),
                   Text(
                     strings.t('audio_explanation'),
                     style: TextStyle(
-                      fontSize: 15.5,
+                      fontSize: 19,
                       fontWeight: FontWeight.w800,
                       color: AppColors.text,
                     ),
@@ -961,16 +964,6 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
                           : _currentAudioUrl.isNotEmpty
                           ? 'Mavjud'
                           : 'Yangi',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textMuted,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  const SizedBox(width: 6),
-                  if (!_loading && _error == null && _hasPlayableAudio)
-                    Text(
-                      _formatDuration(_duration),
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textMuted,
@@ -1030,109 +1023,30 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSoft,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: AppColors.border.withValues(alpha: 0.8),
+                    if (_hasPlayableAudio)
+                      AudioPlayerControls(
+                        playing: _playerState == PlayerState.playing,
+                        loading: _loading,
+                        position: _position,
+                        duration: _duration,
+                        onToggle: _togglePlay,
+                        onSeek: _seek,
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Text(
+                          _isAdmin
+                              ? 'Hali audio yo‘q. Mikrofon bilan yozib qo‘shishingiz mumkin.'
+                              : strings.t('no_explanation'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.35,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_hasPlayableAudio) ...[
-                            Row(
-                              children: [
-                                Text(
-                                  _formatDuration(_position),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '${strings.t('remaining')} ${_formatDuration(remaining)}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 0),
-                            Slider(
-                              value: progress,
-                              activeColor: AppColors.primary,
-                              onChanged: _duration.inMilliseconds == 0
-                                  ? null
-                                  : (value) async {
-                                      final newPosition = Duration(
-                                        milliseconds:
-                                            (_duration.inMilliseconds * value)
-                                                .round(),
-                                      );
-                                      await _player.seek(newPosition);
-                                    },
-                            ),
-                            const SizedBox(height: 2),
-                            SizedBox(
-                              width: 46,
-                              height: 46,
-                              child: _loading
-                                  ? Center(
-                                      child: SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                    )
-                                  : FilledButton(
-                                      onPressed: _togglePlay,
-                                      style: FilledButton.styleFrom(
-                                        shape: const CircleBorder(),
-                                        padding: EdgeInsets.zero,
-                                      ),
-                                      child: Icon(
-                                        _playerState == PlayerState.playing
-                                            ? Icons.pause_rounded
-                                            : Icons.play_arrow_rounded,
-                                        size: 22,
-                                        color: AppColors.text,
-                                      ),
-                                    ),
-                            ),
-                          ] else if (_isAdmin) ...[
-                            Text(
-                              'Hali audio yo‘q. Mikrofon bilan yozib qo‘shishingiz mumkin.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                height: 1.35,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ] else ...[
-                            Text(
-                              strings.t('no_explanation'),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                height: 1.35,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
                     if (_isAdmin) ...[
                       const SizedBox(height: 10),
                       Row(
@@ -1224,13 +1138,6 @@ class _AudioExplanationSheetState extends State<_AudioExplanationSheet> {
         ),
       ),
     );
-  }
-
-  String _formatDuration(Duration duration) {
-    final totalSeconds = duration.inSeconds;
-    final minutes = totalSeconds ~/ 60;
-    final seconds = totalSeconds % 60;
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 }
 
