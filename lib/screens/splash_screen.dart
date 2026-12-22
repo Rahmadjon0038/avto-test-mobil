@@ -25,7 +25,7 @@ class SplashScreen extends StatelessWidget {
             children: [
               Image(image: AssetImage('assets/logo.png'), width: 140, height: 140),
               SizedBox(height: 16),
-              BrandWordmark(fontSize: 32, color: Color(0xFF0B1530), withMark: false),
+              BrandWordmark(fontSize: 32, color: Color(0xFF0B1530)),
             ],
           ),
         ),
