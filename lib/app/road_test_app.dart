@@ -93,7 +93,8 @@ class _TopshirdiAppState extends State<TopshirdiApp>
       _readPackageInfo(),
     ]);
     final storedTheme = results[0] as ThemeMode;
-    final storedLanguage = results[1] as String;
+    // Birinchi o'rnatishda til hali tanlanmagan: null kelsa til tanlash sahifasi ochiladi.
+    final storedLanguage = results[1] as String?;
     final cachedConfig = results[2] as AppBootstrapConfig?;
     final cachedManifest = results[3] as OfflineManifest?;
     _packageInfo = results[4] as PackageInfo?;

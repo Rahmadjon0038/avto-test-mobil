@@ -154,7 +154,11 @@ class ApiClient {
             );
             return items;
           })
-          .whenComplete(() => _contentRequests.remove(requestKey));
+          // Qavsli tana shart: remove() shu so'rovning o'zini qaytaradi va
+          // whenComplete uni kutib qolsa, birinchi yuklash hech qachon tugamaydi.
+          .whenComplete(() {
+            _contentRequests.remove(requestKey);
+          });
       _contentRequests[requestKey] = request;
       return request;
     }
