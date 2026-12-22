@@ -83,22 +83,18 @@ class LanguageSelectionPage extends StatelessWidget {
                       style: TextStyle(fontSize: 14, color: _lsText),
                     ),
                     const SizedBox(height: 28),
-                    // Kirish sahifasidagi uchta tugma bilan bir xil ko'rinish.
                     _LanguageButton(
                       title: _lsName(strings, AppLanguageStore.uzLatn),
-                      style: _LanguageButtonStyle.blue,
                       onTap: () => onSelected(AppLanguageStore.uzLatn),
                     ),
                     const SizedBox(height: 12),
                     _LanguageButton(
                       title: _lsName(strings, AppLanguageStore.uzCyrl),
-                      style: _LanguageButtonStyle.black,
                       onTap: () => onSelected(AppLanguageStore.uzCyrl),
                     ),
                     const SizedBox(height: 12),
                     _LanguageButton(
                       title: _lsName(strings, AppLanguageStore.ru),
-                      style: _LanguageButtonStyle.white,
                       onTap: () => onSelected(AppLanguageStore.ru),
                     ),
                   ],
@@ -168,70 +164,25 @@ class LanguageSelectionPage extends StatelessWidget {
   }
 }
 
-enum _LanguageButtonStyle { blue, black, white }
-
+/// Shakli kirish sahifasidagi tugmalardek, rangi uchalasida bir xil.
 class _LanguageButton extends StatelessWidget {
-  const _LanguageButton({
-    required this.title,
-    required this.style,
-    required this.onTap,
-  });
+  const _LanguageButton({required this.title, required this.onTap});
 
   final String title;
-  final _LanguageButtonStyle style;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final blue = style == _LanguageButtonStyle.blue;
-    final white = style == _LanguageButtonStyle.white;
-    final radius = BorderRadius.circular(30);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          if (blue)
-            const BoxShadow(
-              color: Color(0x553B54D4),
-              blurRadius: 20,
-              offset: Offset(0, 9),
-            ),
-        ],
+    return FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        backgroundColor: _lsPrimary,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(58),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            color: white ? Colors.white : Colors.black,
-            gradient: blue
-                ? const LinearGradient(
-                    colors: [Color(0xFF5B86F5), Color(0xFF3F5FE3)],
-                  )
-                : null,
-            border: white ? Border.all(color: const Color(0xFFE1E7F3)) : null,
-          ),
-          child: InkWell(
-            onTap: onTap,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 58),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: white ? _lsText : Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: Text(title, textAlign: TextAlign.center),
     );
   }
 }
