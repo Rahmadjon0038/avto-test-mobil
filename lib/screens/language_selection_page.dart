@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../widgets/sheet_insets.dart';
+import '../widgets/top_bar.dart';
 
 const _lsBackground = Color(0xFFFFFFFF);
 const _lsHandle = Color(0xFF1D4ED8);
 const _lsText = Color(0xFF0B1220);
+const _lsMuted = Color(0xFF334155);
 const _lsPrimary = Color(0xFF1D4ED8);
+const _lsBorder = Color(0xFFB6C2D9);
+const _lsButtonBorder = Color(0xFFE1E7F3);
 
 class LanguageSelectionPage extends StatelessWidget {
   const LanguageSelectionPage({
@@ -43,49 +47,71 @@ class LanguageSelectionPage extends StatelessWidget {
     ];
   }
 
-  /// Birinchi ochilishdagi sahifa: tugmalar ekranning o'rtasida, tepasida sarlavha.
+  /// Birinchi ochilishdagi sahifa: keyingi (kirish) sahifasi bilan bir xil ko'rinishda.
   Widget _buildPage(BuildContext context) {
     final strings = AppStrings.of(context);
     return Scaffold(
       backgroundColor: _lsBackground,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Tepa va past qism teng: tugmalar aniq o'rtada turadi.
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(
-                              strings.t('choose_language'),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                color: _lsText,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Тилни танланг · Выберите язык',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 14, color: _lsText),
-                            ),
-                            const SizedBox(height: 28),
-                          ],
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFEFF4FF), Color(0xFFF9FBFF), Colors.white],
+          ),
+        ),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0.95, -0.95),
+              radius: 0.9,
+              colors: [Color(0x40A9C0FF), Color(0x00A9C0FF)],
+            ),
+          ),
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight - 18,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const TopBar(
+                          backgroundColor: Colors.white,
+                          borderColor: _lsBorder,
+                          shadowColor: Color(0x14000000),
+                          brandColor: _lsPrimary,
                         ),
-                      ),
-                      ..._buttons(strings),
-                      const Expanded(child: SizedBox(height: 16)),
-                    ],
+                        const Spacer(),
+                        Text(
+                          strings.t('choose_language'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            height: 1.25,
+                            fontWeight: FontWeight.w800,
+                            color: _lsText,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Тилни танланг · Выберите язык',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.35,
+                            color: _lsMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        ..._buttons(strings),
+                        const Spacer(),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -164,6 +190,7 @@ class LanguageSelectionPage extends StatelessWidget {
   }
 }
 
+/// Kirish sahifasidagi tugmalar bilan bir xil: oq, to'liq yumaloq, ingichka hoshiyali.
 class _LanguageButton extends StatelessWidget {
   const _LanguageButton({required this.title, required this.onTap});
 
@@ -172,14 +199,15 @@ class _LanguageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
+    return OutlinedButton(
       onPressed: onTap,
-      style: FilledButton.styleFrom(
-        backgroundColor: _lsPrimary,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: _lsText,
+        minimumSize: const Size.fromHeight(56),
+        side: const BorderSide(color: _lsButtonBorder),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
       ),
       child: Text(title, textAlign: TextAlign.center),
     );
