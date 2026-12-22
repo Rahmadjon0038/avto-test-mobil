@@ -2,33 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
 
-/// Yozuvli logotip: "Topshirdi" matn rangida, ".uz" ko'k.
+/// Logotip rasmi: "T" belgisi va "opshirdi.uz" yozuvi.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.fontSize = 19, this.color});
 
-  static const blue = Color(0xFF1565FF);
-
+  /// Yozuv o'lchami; rasm balandligi shunga qarab olinadi.
   final double fontSize;
 
-  /// Berilmasa mavzuga mos matn rangi olinadi.
+  /// Yozuv turadigan joyning matn rangi. Berilmasa mavzuga qaraladi.
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // Mavzu almashganda qayta chizilsin.
-    return Text.rich(
-      const TextSpan(
-        text: 'Topshirdi',
-        children: [TextSpan(text: '.uz', style: TextStyle(color: blue))],
-      ),
-      maxLines: 1,
-      style: TextStyle(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w800,
-        height: 1.15,
-        letterSpacing: -fontSize * 0.03,
-        color: color ?? AppColors.text,
-      ),
+    // Och matn kerak bo'lgan (to'q) fonda oq yozuvli variant chiqadi.
+    final onDark = color != null ? color!.computeLuminance() > 0.5 : AppColors.isDarkMode;
+    return Image.asset(
+      onDark ? 'assets/wordmark_night.png' : 'assets/wordmark_day.png',
+      height: fontSize * 1.7,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: 'Topshirdi.uz',
     );
   }
 }
