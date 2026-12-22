@@ -798,15 +798,7 @@ class _MistakeCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            QuestionText(
-              question.text,
-              style: TextStyle(
-                fontSize: 14.6,
-                height: 1.34,
-                fontWeight: FontWeight.w600,
-                color: AppColors.text,
-              ),
-            ),
+            QuestionText(question.text),
             if (question.image.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
               ClipRRect(
@@ -1212,15 +1204,7 @@ class _QuestionCard extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 58, top: 2),
-                  child: QuestionText(
-                    question.text,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.3,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.text,
-                    ),
-                  ),
+                  child: QuestionText(question.text),
                 ),
                 Positioned(
                   top: -2,

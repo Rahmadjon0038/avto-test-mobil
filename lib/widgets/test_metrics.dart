@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/app_colors.dart';
 import '../core/media_urls.dart';
 import '../services/app_prefs.dart';
 import 'question_network_image.dart';
@@ -29,12 +30,12 @@ class TestMetrics {
       .clamp(130.0, 320.0);
 }
 
-/// Savol matni: sozlamaga qarab chapda yoki markazda.
+/// Savol matni: sozlamaga qarab chapda yoki markazda. Uslub barcha test
+/// sahifalarida bir xil: juda qalin shrift uzun savolni o'qishni qiyinlashtiradi.
 class QuestionText extends StatelessWidget {
-  const QuestionText(this.text, {super.key, required this.style});
+  const QuestionText(this.text, {super.key});
 
   final String text;
-  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,11 @@ class QuestionText extends StatelessWidget {
       valueListenable: AppPrefs.centerQuestion,
       builder: (context, centered, _) => SizedBox(
         width: double.infinity,
-        child: Text(text, textAlign: centered ? TextAlign.center : TextAlign.start, style: style),
+        child: Text(
+          text,
+          textAlign: centered ? TextAlign.center : TextAlign.start,
+          style: TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600, color: AppColors.text),
+        ),
       ),
     );
   }

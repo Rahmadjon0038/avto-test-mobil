@@ -285,6 +285,8 @@ Future<void> showQuestionTextExplanationSheet({
                 removeBottom: true,
                 child: Container(
                   width: double.infinity,
+                  // Uzun izoh ekrandan chiqib ketmasin: oyna balandligi cheklanadi, matn aylanadi.
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.82),
                   padding: EdgeInsets.fromLTRB(18, 8, 18, sheetBottomInset(dialogContext)),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
@@ -341,14 +343,21 @@ Future<void> showQuestionTextExplanationSheet({
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          explanation.trim().isNotEmpty
-                              ? explanation
-                              : strings.t('no_explanation'),
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            height: 1.45,
-                            color: AppColors.text,
+                        Flexible(
+                          child: SingleChildScrollView(
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Text(
+                                explanation.trim().isNotEmpty
+                                    ? explanation
+                                    : strings.t('no_explanation'),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  height: 1.5,
+                                  color: AppColors.text,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],

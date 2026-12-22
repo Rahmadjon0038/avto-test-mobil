@@ -329,15 +329,7 @@ class _TopicTestPageState extends State<TopicTestPage> with OptionShuffle<TopicT
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  QuestionText(
-                                    question.text,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      height: 1.28,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.text,
-                                    ),
-                                  ),
+                                  QuestionText(question.text),
                                   const SizedBox(height: 8),
                                   GestureDetector(
                                     onTap: () => _openImagePreview(
