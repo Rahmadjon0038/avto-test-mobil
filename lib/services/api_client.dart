@@ -74,6 +74,9 @@ class TelegramLoginStart {
 
 class ApiClient {
   static const Duration _readTimeout = Duration(seconds: 12);
+  // Bitta umumiy klient: ulanish qayta ishlatiladi, har so'rovda yangi TLS qo'l berish bo'lmaydi.
+  // Sekin internetda har bir so'rov shu hisobiga sezilarli tezlashadi.
+  static final http.Client _client = http.Client();
   static final Map<String, Future<List<Map<String, dynamic>>>>
   _contentRequests = {};
 
@@ -181,7 +184,7 @@ class ApiClient {
     required String phone,
     required String password,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$apiBaseUrl/api/auth/register'),
       headers: _jsonHeaders(),
       body: jsonEncode({'phone': phone, 'password': password}),
@@ -237,7 +240,7 @@ class ApiClient {
   }
 
   static Future<AuthSession> guestLogin() async {
-    final response = await http
+    final response = await _client
         .post(
           Uri.parse('$apiBaseUrl/api/auth/guest'),
           headers: _jsonHeaders(),
@@ -248,7 +251,7 @@ class ApiClient {
   }
 
   static Future<AuthSession> googleLogin({required String idToken}) async {
-    final response = await http
+    final response = await _client
         .post(
           Uri.parse('$apiBaseUrl/api/auth/google'),
           headers: _jsonHeaders(),
@@ -264,7 +267,7 @@ class ApiClient {
     String? fullName,
     String? email,
   }) async {
-    final response = await http
+    final response = await _client
         .post(
           Uri.parse('$apiBaseUrl/api/auth/apple'),
           headers: _jsonHeaders(),
@@ -283,7 +286,7 @@ class ApiClient {
   /// Server qaysi Telegram usullarini sozlagan (eski server yoki xato bo'lsa ikkalasi ham false).
   static Future<TelegramLoginConfig> telegramLoginConfig() async {
     try {
-      final response = await http
+      final response = await _client
           .get(Uri.parse('$apiBaseUrl/api/auth/telegram/config'))
           .timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return const TelegramLoginConfig();
@@ -300,7 +303,7 @@ class ApiClient {
 
   /// Telefon raqamga Telegramning rasmiy tasdiqlash xabari orqali kod yuboradi.
   static Future<void> telegramRequestCode(String phone) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$apiBaseUrl/api/auth/telegram/request-code'),
       headers: _jsonHeaders(),
       body: jsonEncode({'phone': phone}),
@@ -312,7 +315,7 @@ class ApiClient {
     required String phone,
     required String code,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$apiBaseUrl/api/auth/telegram/verify-code'),
       headers: _jsonHeaders(),
       body: jsonEncode({'phone': phone, 'code': code}),
@@ -325,7 +328,7 @@ class ApiClient {
   static Future<TelegramLoginStart> telegramStartLogin({
     bool viaBot = false,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse(
         '$apiBaseUrl/api/auth/telegram/${viaBot ? 'bot' : 'oidc'}/start',
       ),
@@ -343,7 +346,7 @@ class ApiClient {
 
   /// Tasdiqlanmagan bo'lsa null; tasdiqlangan bo'lsa sessiya; eskirgan/bekor qilingan bo'lsa ApiException(410).
   static Future<AuthSession?> telegramLoginStatus(String state) async {
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse(
         '$apiBaseUrl/api/auth/telegram/oidc/status',
       ).replace(queryParameters: {'state': state}),
@@ -358,7 +361,7 @@ class ApiClient {
     required String phone,
     required String password,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$apiBaseUrl/api/auth/login'),
       headers: _jsonHeaders(),
       body: jsonEncode({'phone': phone, 'password': password}),
@@ -388,7 +391,7 @@ class ApiClient {
     if (currentPassword != null) {
       requestBody['currentPassword'] = currentPassword;
     }
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$apiBaseUrl/api/auth/password-change'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode(requestBody),
@@ -406,7 +409,7 @@ class ApiClient {
     required String accessToken,
     required String fullName,
   }) async {
-    final response = await http.patch(
+    final response = await _client.patch(
       Uri.parse('$apiBaseUrl/api/me'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({'fullName': fullName}),
@@ -419,7 +422,7 @@ class ApiClient {
   }
 
   static Future<AuthSession> refresh(String refreshToken) async {
-    final response = await http
+    final response = await _client
         .post(
           Uri.parse('$apiBaseUrl/api/auth/refresh'),
           headers: {'Cookie': 'refresh_token=$refreshToken'},
@@ -444,7 +447,7 @@ class ApiClient {
   }
 
   static Future<AuthSession> me(String accessToken) async {
-    final response = await http
+    final response = await _client
         .get(
           Uri.parse('$apiBaseUrl/api/auth/me'),
           headers: _jsonHeaders(accessToken: accessToken),
@@ -466,14 +469,14 @@ class ApiClient {
   }
 
   static Future<void> logout(String refreshToken) async {
-    await http.post(
+    await _client.post(
       Uri.parse('$apiBaseUrl/api/auth/logout'),
       headers: {'Cookie': 'refresh_token=$refreshToken'},
     );
   }
 
   static Future<void> deleteAccount(String accessToken) async {
-    final response = await http.delete(
+    final response = await _client.delete(
       Uri.parse('$apiBaseUrl/api/auth/account'),
       headers: _jsonHeaders(accessToken: accessToken),
     );
@@ -490,7 +493,7 @@ class ApiClient {
       id: 'list',
       lang: lang,
       loadRemote: () async {
-        final response = await http
+        final response = await _client
             .get(
               _uri('/api/topics'),
               headers: _jsonHeaders(accessToken: accessToken),
@@ -516,7 +519,7 @@ class ApiClient {
       id: 'list',
       lang: lang,
       loadRemote: () async {
-        final response = await http
+        final response = await _client
             .get(
               _uri('/api/tickets'),
               headers: _jsonHeaders(accessToken: accessToken),
@@ -538,7 +541,7 @@ class ApiClient {
   /// Biletlardagi oxirgi natijalar (sayt bilan umumiy). Server javob bermasa `null`.
   static Future<Map<String, ({int correct, int wrong, int total})>?> ticketResults(String accessToken) async {
     try {
-      final response = await http
+      final response = await _client
           .get(Uri.parse('$apiBaseUrl/api/tickets?lite=1'), headers: _jsonHeaders(accessToken: accessToken))
           .timeout(const Duration(seconds: 8));
       if (response.statusCode >= 400) return null;
@@ -564,7 +567,7 @@ class ApiClient {
     required Map<String, int> answers,
   }) async {
     try {
-      final response = await http
+      final response = await _client
           .post(
             Uri.parse('$apiBaseUrl/api/ticket-results/$ticketId'),
             headers: _jsonHeaders(accessToken: accessToken),
@@ -580,7 +583,7 @@ class ApiClient {
   /// [ticketId] berilmasa hamma biletlar natijasi o'chadi.
   static Future<void> clearTicketResults({required String accessToken, String? ticketId}) async {
     final path = ticketId == null ? '/api/ticket-results' : '/api/ticket-results/$ticketId';
-    final response = await http.delete(Uri.parse('$apiBaseUrl$path'), headers: _jsonHeaders(accessToken: accessToken));
+    final response = await _client.delete(Uri.parse('$apiBaseUrl$path'), headers: _jsonHeaders(accessToken: accessToken));
     if (response.statusCode >= 400) {
       throw ApiException(response.statusCode, _decodeBody(response)['error']?.toString() ?? 'Natija o‘chirilmadi');
     }
@@ -590,7 +593,7 @@ class ApiClient {
   static Future<Map<String, List<Map<String, dynamic>>>> roadSigns(String accessToken) async {
     final lang = _langParam();
     try {
-      final response = await http.get(_uri('/api/road-signs'), headers: _jsonHeaders(accessToken: accessToken));
+      final response = await _client.get(_uri('/api/road-signs'), headers: _jsonHeaders(accessToken: accessToken));
       final body = _decodeBody(response);
       if (response.statusCode >= 400) {
         throw ApiException(response.statusCode, body['error']?.toString() ?? 'Belgilar yuklanmadi');
@@ -619,7 +622,7 @@ class ApiClient {
       id: 'list',
       lang: lang,
       loadRemote: () async {
-        final response = await http
+        final response = await _client
             .get(
               // compact=1: 62 ta emas, 12 ta tugma (20…1000 ta); har bir kartaga progress so'rovi ham shunga kamayadi.
               Uri.parse('$apiBaseUrl/api/custom-tests?compact=1'),
@@ -643,7 +646,7 @@ class ApiClient {
     required String accessToken,
     required String testId,
   }) async {
-    final response = await http
+    final response = await _client
         .get(
           Uri.parse('$apiBaseUrl/api/custom-test-progress/$testId'),
           headers: _jsonHeaders(accessToken: accessToken),
@@ -670,7 +673,7 @@ class ApiClient {
       id: 'list',
       lang: lang,
       loadRemote: () async {
-        final response = await http
+        final response = await _client
             .get(
               _uri('/api/video-lessons'),
               headers: _jsonHeaders(accessToken: accessToken),
@@ -690,7 +693,7 @@ class ApiClient {
   }
 
   static Future<AppBootstrapConfig> appConfig() async {
-    final response = await http
+    final response = await _client
         .get(_uri('/api/public/app-config'))
         .timeout(const Duration(seconds: 8));
     final body = _decodeBody(response);
@@ -708,7 +711,7 @@ class ApiClient {
   }
 
   static Future<OfflineManifest> offlineManifest() async {
-    final response = await http
+    final response = await _client
         .get(_uri('/api/public/offline-manifest'))
         .timeout(const Duration(seconds: 10));
     final body = _decodeBody(response);
@@ -744,7 +747,7 @@ class ApiClient {
       throw ApiException(400, 'Audio fayli bo‘sh');
     }
 
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/upload-audio'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({
@@ -791,7 +794,7 @@ class ApiClient {
       body['customTestId'] = sourceId;
     }
 
-    final response = await http.delete(
+    final response = await _client.delete(
       _uri('/api/upload-audio'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode(body),
@@ -810,7 +813,7 @@ class ApiClient {
     required String videoId,
   }) async {
     try {
-      final response = await http
+      final response = await _client
           .get(
             _uri('/api/video-lessons/$videoId/playback'),
             headers: _jsonHeaders(accessToken: accessToken),
@@ -852,7 +855,7 @@ class ApiClient {
   }
 
   static Future<Map<String, dynamic>?> exam(String accessToken) async {
-    final response = await http
+    final response = await _client
         .get(_uri('/api/exam'), headers: _jsonHeaders(accessToken: accessToken))
         .timeout(_readTimeout);
     final body = _decodeBody(response);
@@ -871,7 +874,7 @@ class ApiClient {
     required String accessToken,
     required int count,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/exam/start'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({'count': count}),
@@ -895,7 +898,7 @@ class ApiClient {
     required Map<String, int> answers,
     bool finalize = false,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/exam/progress'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({'answers': answers, 'finalize': finalize}),
@@ -911,7 +914,7 @@ class ApiClient {
   }
 
   static Future<void> examReset(String accessToken) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/exam/reset'),
       headers: _jsonHeaders(accessToken: accessToken),
     );
@@ -949,7 +952,7 @@ class ApiClient {
     final cacheId =
         '$offset|$limit|$search|$filter|${shuffle ? 1 : 0}|${seed ?? ''}';
     try {
-      final response = await http
+      final response = await _client
           .get(uri, headers: _jsonHeaders(accessToken: accessToken))
           .timeout(_readTimeout);
       final body = _decodeBody(response);
@@ -990,7 +993,7 @@ class ApiClient {
   }
 
   static Future<List<MistakeQuestion>> mistakes(String accessToken) async {
-    final response = await http
+    final response = await _client
         .get(
           _uri('/api/mistakes'),
           headers: _jsonHeaders(accessToken: accessToken),
@@ -1018,7 +1021,7 @@ class ApiClient {
     required String accessToken,
     required Map<String, int> answers,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/mistakes/progress'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({'answers': answers}),
@@ -1037,7 +1040,7 @@ class ApiClient {
     required String accessToken,
     required String questionKey,
   }) async {
-    final response = await http.delete(
+    final response = await _client.delete(
       _uri('/api/mistakes/${Uri.encodeComponent(questionKey)}'),
       headers: _jsonHeaders(accessToken: accessToken),
     );
@@ -1055,7 +1058,7 @@ class ApiClient {
     required Map<String, dynamic> question,
     required int wrongAnswer,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/mistakes/sync'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({
@@ -1086,7 +1089,7 @@ class ApiClient {
       id: ticketId,
       lang: lang,
       loadRemote: () async {
-        final response = await http
+        final response = await _client
             .get(
               _uri('/api/tickets/$ticketId'),
               headers: _jsonHeaders(accessToken: accessToken),
@@ -1121,7 +1124,7 @@ class ApiClient {
       id: cacheId,
       lang: lang,
       loadRemote: () async {
-        final response = await http
+        final response = await _client
             .get(
               _uri(
                 '/api/custom-tests/$testId',
@@ -1179,7 +1182,7 @@ class ApiClient {
     }
     for (final path in paths) {
       try {
-        final response = await http
+        final response = await _client
             .get(_uri(path), headers: _jsonHeaders(accessToken: accessToken))
             .timeout(_readTimeout);
         final body = _decodeBody(response);
@@ -1229,7 +1232,7 @@ class ApiClient {
     required String topicId,
     required Map<String, int> answers,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/topic-progress/$topicId'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({'answers': answers}),
@@ -1247,7 +1250,7 @@ class ApiClient {
     required String accessToken,
     required String topicId,
   }) async {
-    final response = await http
+    final response = await _client
         .get(
           _uri('/api/topic-progress/$topicId'),
           headers: _jsonHeaders(accessToken: accessToken),
@@ -1270,7 +1273,7 @@ class ApiClient {
     required String ticketId,
     required Map<String, int> answers,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/progress/$ticketId'),
       headers: _jsonHeaders(accessToken: accessToken),
       body: jsonEncode({'answers': answers}),
@@ -1290,7 +1293,7 @@ class ApiClient {
     required Map<String, int> answers,
     int? seed,
   }) async {
-    final response = await http.post(
+    final response = await _client.post(
       _uri('/api/custom-test-progress/$testId'),
       headers: _jsonHeaders(accessToken: accessToken),
       // seed: serverga qaysi tasodifiy to'plam ustida hisoblashni bildiradi.

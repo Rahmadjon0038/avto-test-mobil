@@ -26,7 +26,8 @@ class OfflineCacheStore {
   static final Queue<String> _audioQueue = Queue<String>();
   static final Set<String> _queuedAudio = <String>{};
   static int _activeAudioDownloads = 0;
-  static const int _maxAudioDownloads = 2;
+  // Fondagi audio yuklash bitta: sekin internetda savol va rasmlarga yo'l qoladi.
+  static const int _maxAudioDownloads = 1;
 
   static void setAppConfig(AppBootstrapConfig? config) {
     _appConfig = config;

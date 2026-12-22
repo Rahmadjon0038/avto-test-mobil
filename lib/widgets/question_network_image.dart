@@ -62,11 +62,17 @@ class _QuestionNetworkImageState extends State<QuestionNetworkImage> {
   Widget _placeholder(BuildContext context) {
     final custom = widget.placeholderBuilder;
     if (custom != null) return custom(context);
-    // Spinner o'rniga tinch fon: sahifa "yuklanmoqda" deb emas, joyi tayyor deb ko'rinadi.
+    // Kichik aylana: sekin internetda bo'sh quti buzilgandek ko'rinmasin.
     return Container(
       width: widget.width,
       height: widget.height,
       color: AppColors.surfaceSoft,
+      alignment: Alignment.center,
+      child: const SizedBox(
+        width: 28,
+        height: 28,
+        child: CircularProgressIndicator(strokeWidth: 3),
+      ),
     );
   }
 
