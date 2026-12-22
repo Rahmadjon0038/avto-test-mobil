@@ -41,6 +41,8 @@ class _TopshirdiAppState extends State<TopshirdiApp>
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   AuthSession? _session;
   bool _loading = true;
+  /// Ochilish animatsiyasi ilova ishga tushganda bir marta ko'rsatiladi.
+  bool _introDone = false;
   bool _passwordChangePromptShown = false;
   bool _updatePromptShown = false;
   bool _updatePromptVisible = false;
@@ -642,8 +644,13 @@ class _TopshirdiAppState extends State<TopshirdiApp>
         builder: (context, child) => UiScale(child: child!),
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
-        home: _loading
-            ? const SplashScreen()
+        home: _loading || !_introDone
+            ? SplashScreen(
+                animate: !_introDone,
+                onFinished: () {
+                  if (!_introDone) setState(() => _introDone = true);
+                },
+              )
             : _languageCode == null
             ? LanguageSelectionPage(onSelected: _setLanguage)
             : _offline
@@ -655,7 +662,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
                 },
               )
             : _session == null
-            ? const SplashScreen()
+            ? const SplashScreen(animate: false)
             : HomeScreen(
                 session: _session!,
                 onLogout: _logout,
