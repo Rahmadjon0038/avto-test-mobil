@@ -1179,7 +1179,7 @@ class _SettingsSheet extends StatelessWidget {
             Expanded(
               child: _ThemeOption(
                 icon: Icons.dark_mode_rounded,
-                iconColor: AppColors.violet,
+                iconColor: const Color(0xFF0EA5E9),
                 label: strings.t('theme_dark'),
                 selected: dark,
                 onTap: () => onThemeModeChanged(ThemeMode.dark),
