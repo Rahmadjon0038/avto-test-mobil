@@ -91,11 +91,27 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       LanguageFlagButton(onTap: () => _openLanguageSheet(context)),
                       const SizedBox(width: 8),
-                      TopBarButton(
-                        icon: Icons.settings_rounded,
-                        color: AppColors.violet,
-                        tooltip: strings.t('settings'),
-                        onTap: () => _openSettingsSheet(context),
+                      // Test sahifalaridagi sozlama tugmasi bilan bir xil ko'rinish.
+                      Semantics(
+                        button: true,
+                        label: strings.t('settings'),
+                        child: Material(
+                          color: AppColors.surfaceSoft,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            onTap: () => _openSettingsSheet(context),
+                            customBorder: const CircleBorder(),
+                            child: SizedBox(
+                              width: 34,
+                              height: 34,
+                              child: Icon(
+                                Icons.settings_outlined,
+                                size: 22,
+                                color: AppColors.text,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       // Kirish ixtiyoriy: mehmonga "Kirish", akkaunti borga profil.

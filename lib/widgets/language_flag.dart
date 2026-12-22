@@ -49,9 +49,10 @@ class LanguageFlagButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
-          height: 32,
+          width: 36,
+          height: 34,
           child: Center(
-            child: LanguageFlag(AppLanguageScope.of(context).languageCode, width: 44),
+            child: LanguageFlag(AppLanguageScope.of(context).languageCode, width: 28),
           ),
         ),
       ),
