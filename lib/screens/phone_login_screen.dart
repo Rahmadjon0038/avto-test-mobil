@@ -92,8 +92,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _loadConfig();
+    _configRequest = _loadConfig();
   }
+
+  late final Future<void> _configRequest;
 
   static const _configCacheKey = 'telegram_login_config';
 
@@ -218,6 +220,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       _error = null;
     });
     try {
+      // Sekin internetda tugma sozlamadan oldin bosilishi mumkin.
+      if (!_configLoaded) await _configRequest;
       final start = await ApiClient.telegramStartLogin(
         viaBot: _config.botEnabled,
       );
@@ -505,10 +509,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   // --- Yangi bosh sahifa dizayni (Telegram orqali kirish asosiy) -----------------------------------
   static const _navy = Color(0xFF1B2547);
   static const _titleBlue = Color(0xFF3F5FE0);
-  static const _serif = TextStyle(
-    fontFamily: 'Georgia',
-    fontFamilyFallback: ['Times New Roman', 'serif'],
-  );
 
   late final TapGestureRecognizer _termsRecognizer = TapGestureRecognizer()
     ..onTap = _openPrivacyPolicy;
@@ -571,67 +571,18 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _buildModernHeader(strings),
-                        if (!_waitingTelegram) ...[
-                          const SizedBox(height: 26),
-                          _LicenseCard(title: strings.t('tg_card_title')),
-                        ],
-                        const SizedBox(height: 28),
-                        Text.rich(
-                          TextSpan(
-                            style: _serif.copyWith(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w800,
-                              height: 1.15,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '${strings.t('tg_home_title1')}\n',
-                                style: const TextStyle(color: _navy),
-                              ),
-                              TextSpan(
-                                text: strings.t('tg_home_title2'),
-                                style: const TextStyle(color: _titleBlue),
-                              ),
-                            ],
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 14),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Text(
-                            strings.t('tg_home_sub'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              color: Color(0xFF5B6585),
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
                         const Spacer(),
                         const SizedBox(height: 24),
-                        if (!_waitingTelegram && _showPlatformSignIn) ...[
-                          _buildPlatformSignInButton(),
-                          const SizedBox(height: 12),
-                        ],
+                        // Telegram asosiy usul: birinchi turadi va darhol ko'rinadi.
                         if (_waitingTelegram)
                           _buildWaitingCard(strings)
-                        else if (!_configLoaded)
-                          const SizedBox(
-                            height: 58,
-                            child: Center(
-                              child: SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 3,
-                                ),
-                              ),
-                            ),
-                          )
-                        else
+                        else ...[
                           _buildModernTelegramButton(strings),
+                          if (_showPlatformSignIn) ...[
+                            const SizedBox(height: 12),
+                            _buildPlatformSignInButton(),
+                          ],
+                        ],
                         if (_error != null) ...[
                           const SizedBox(height: 12),
                           Text(
@@ -676,6 +627,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                           ),
                         ),
                         _buildModernOtherMethod(strings),
+                        const Spacer(),
                         const SizedBox(height: 16),
                         Text.rich(
                           TextSpan(
@@ -1184,200 +1136,6 @@ class _GoogleMark extends StatelessWidget {
           color: Color(0xFF4285F4),
           fontSize: 16,
           fontWeight: FontWeight.w900,
-        ),
-      ),
-    );
-  }
-}
-
-/// Haydovchilik guvohnomasi kartasi (bosh sahifa rasmi): vidjetlardan yig'ilgan, tarmoqdan yuklanmaydi.
-class _LicenseCard extends StatelessWidget {
-  const _LicenseCard({required this.title});
-
-  final String title;
-
-  Widget _chip(String letter, {bool selected = false}) {
-    return Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      margin: const EdgeInsets.only(right: 8),
-      decoration: BoxDecoration(
-        color: selected ? Colors.white : const Color(0x33FFFFFF),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        letter,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-          color: selected ? const Color(0xFF3F5FE0) : Colors.white,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Transform.rotate(
-        angle: -0.075,
-        child: Container(
-          width: 318,
-          height: 200,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF5A7BF3), Color(0xFF3B54D4)],
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x553B54D4),
-                blurRadius: 28,
-                offset: Offset(0, 16),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -40,
-                  bottom: -60,
-                  child: Container(
-                    width: 190,
-                    height: 190,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0x1AFFFFFF),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 22,
-                  top: 20,
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.6,
-                      height: 1.5,
-                      color: Color(0xCCFFFFFF),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 18,
-                  top: 16,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0x33FFFFFF),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Text(
-                      'UZ',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 22,
-                  top: 74,
-                  // Guvohnomadagi surat o'rni: avatar (assets/avatar.png).
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: 70,
-                      height: 92,
-                      color: Colors.white,
-                      child: Image.asset(
-                        'assets/avatar.png',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 106,
-                  top: 76,
-                  right: 24,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        height: 11,
-                        decoration: BoxDecoration(
-                          color: const Color(0xB3FFFFFF),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      FractionallySizedBox(
-                        widthFactor: 0.62,
-                        child: Container(
-                          height: 9,
-                          decoration: BoxDecoration(
-                            color: const Color(0x66FFFFFF),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          _chip('A'),
-                          _chip('B', selected: true),
-                          _chip('C'),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  right: 14,
-                  bottom: 12,
-                  child: Transform.rotate(
-                    angle: -0.17,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0x33203A9E),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: const Color(0xFF7BE0A5),
-                          width: 2,
-                        ),
-                      ),
-                      child: const Text(
-                        'TOPSHIRDI ✓',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.8,
-                          color: Color(0xFF7BE0A5),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
