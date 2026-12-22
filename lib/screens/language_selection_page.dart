@@ -14,21 +14,15 @@ const _lsCodes = [
   AppLanguageStore.ru,
 ];
 
-const _lsContinue = {
-  AppLanguageStore.uzLatn: 'Davom etish',
-  AppLanguageStore.uzCyrl: 'Давом этиш',
-  AppLanguageStore.ru: 'Продолжить',
-};
-
 String _lsName(AppStrings strings, String code) {
   if (code == AppLanguageStore.uzCyrl) return strings.t('uz_cyrl');
   if (code == AppLanguageStore.ru) return strings.t('ru');
   return strings.t('uz_latn');
 }
 
-/// Til tanlash: ro'yxatdan belgilanadi. Birinchi ochilishda "Davom etish" bilan
-/// tasdiqlanadi, ilova ichidagi oynada ([compact]) bosilishi bilan almashadi.
-class LanguageSelectionPage extends StatefulWidget {
+/// Til tanlash. Birinchi ochilishda kirish sahifasidagi tugmalar bilan bir xil uchta
+/// tugma, ilova ichidagi oynada ([compact]) joriy til belgilangan ro'yxat.
+class LanguageSelectionPage extends StatelessWidget {
   const LanguageSelectionPage({
     super.key,
     required this.onSelected,
@@ -39,15 +33,8 @@ class LanguageSelectionPage extends StatefulWidget {
   final bool compact;
 
   @override
-  State<LanguageSelectionPage> createState() => _LanguageSelectionPageState();
-}
-
-class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
-  String _selected = AppLanguageStore.uzLatn;
-
-  @override
   Widget build(BuildContext context) {
-    return widget.compact ? _buildSheet(context) : _buildPage(context);
+    return compact ? _buildSheet(context) : _buildPage(context);
   }
 
   List<Widget> _rows(
@@ -74,49 +61,47 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
           builder: (context, constraints) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 48, 24, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Tilni tanlang',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: _lsText,
-                        ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Tilni tanlang',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: _lsText,
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Тилни танланг · Выберите язык',
-                        style: TextStyle(fontSize: 14, color: _lsText),
-                      ),
-                      const SizedBox(height: 28),
-                      ..._rows(
-                        strings,
-                        _selected,
-                        (code) => setState(() => _selected = code),
-                      ),
-                      const Spacer(),
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        onPressed: () => widget.onSelected(_selected),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _lsPrimary,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.fromHeight(54),
-                          shape: const StadiumBorder(),
-                          textStyle: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        child: Text(_lsContinue[_selected]!),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Тилни танланг · Выберите язык',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: _lsText),
+                    ),
+                    const SizedBox(height: 28),
+                    // Kirish sahifasidagi uchta tugma bilan bir xil ko'rinish.
+                    _LanguageButton(
+                      title: _lsName(strings, AppLanguageStore.uzLatn),
+                      style: _LanguageButtonStyle.blue,
+                      onTap: () => onSelected(AppLanguageStore.uzLatn),
+                    ),
+                    const SizedBox(height: 12),
+                    _LanguageButton(
+                      title: _lsName(strings, AppLanguageStore.uzCyrl),
+                      style: _LanguageButtonStyle.black,
+                      onTap: () => onSelected(AppLanguageStore.uzCyrl),
+                    ),
+                    const SizedBox(height: 12),
+                    _LanguageButton(
+                      title: _lsName(strings, AppLanguageStore.ru),
+                      style: _LanguageButtonStyle.white,
+                      onTap: () => onSelected(AppLanguageStore.ru),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -174,8 +159,76 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
                 ],
               ),
               const SizedBox(height: 4),
-              ..._rows(strings, strings.languageCode, widget.onSelected),
+              ..._rows(strings, strings.languageCode, onSelected),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _LanguageButtonStyle { blue, black, white }
+
+class _LanguageButton extends StatelessWidget {
+  const _LanguageButton({
+    required this.title,
+    required this.style,
+    required this.onTap,
+  });
+
+  final String title;
+  final _LanguageButtonStyle style;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final blue = style == _LanguageButtonStyle.blue;
+    final white = style == _LanguageButtonStyle.white;
+    final radius = BorderRadius.circular(30);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          if (blue)
+            const BoxShadow(
+              color: Color(0x553B54D4),
+              blurRadius: 20,
+              offset: Offset(0, 9),
+            ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            color: white ? Colors.white : Colors.black,
+            gradient: blue
+                ? const LinearGradient(
+                    colors: [Color(0xFF5B86F5), Color(0xFF3F5FE3)],
+                  )
+                : null,
+            border: white ? Border.all(color: const Color(0xFFE1E7F3)) : null,
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 58),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: white ? _lsText : Colors.white,
+                ),
+              ),
+            ),
           ),
         ),
       ),
