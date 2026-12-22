@@ -50,6 +50,7 @@ class UiScalePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
+    Theme.of(context); // const holda ishlatiladi: mavzu almashsa ranglar yangilansin.
     final labels = <String>[
       strings.t('size_small'),
       strings.t('size_compact'),

@@ -34,6 +34,31 @@ class LanguageFlag extends StatelessWidget {
   }
 }
 
+/// Navbardagi til tugmasi: tanlangan tilning bayrog‘i.
+class LanguageFlagButton extends StatelessWidget {
+  const LanguageFlagButton({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: AppStrings.of(context).t('choose_language'),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          height: 32,
+          child: Center(
+            child: LanguageFlag(AppLanguageScope.of(context).languageCode, width: 44),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RussiaFlag extends CustomPainter {
   const _RussiaFlag();
 

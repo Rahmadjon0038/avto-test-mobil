@@ -85,7 +85,7 @@ class QuestionExplanationFooter extends StatelessWidget {
               Expanded(
                 child: _ActionChip(
                   icon: Icons.description_outlined,
-                  label: strings.t('explanation'),
+                  label: strings.t('chip_text_explanation'),
                   isAudio: false,
                   onTap: hasTextExplanation
                       ? () {
@@ -101,7 +101,7 @@ class QuestionExplanationFooter extends StatelessWidget {
               Expanded(
                 child: _ActionChip(
                   icon: Icons.volume_up_outlined,
-                  label: strings.t('audio'),
+                  label: strings.t('chip_audio_explanation'),
                   isAudio: true,
                   onTap: canOpenAudio
                       ? () {
@@ -151,6 +151,64 @@ class QuestionExplanationFooter extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Ro‘yxat kartalari (javoblar, xatolar) uchun kichik "Matnli izoh" va "Ovozli izoh" tugmalari.
+/// Uzun izoh ro‘yxatni cho‘zib yubormasligi uchun pastdan chiqadigan oynada ochiladi.
+class QuestionExplanationButtons extends StatelessWidget {
+  const QuestionExplanationButtons({
+    super.key,
+    required this.explanation,
+    required this.audioUrl,
+  });
+
+  final String explanation;
+  final String audioUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final hasText = explanation.trim().isNotEmpty;
+    final hasAudio = audioUrl.trim().isNotEmpty;
+    if (!hasText && !hasAudio) return const SizedBox.shrink();
+
+    Widget button(IconData icon, String label, VoidCallback onPressed) {
+      return OutlinedButton.icon(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.text,
+          side: BorderSide(color: AppColors.border),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          minimumSize: const Size(0, 36),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        icon: Icon(icon, size: 17, color: AppColors.primary),
+        label: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          if (hasText)
+            button(
+              Icons.description_outlined,
+              strings.t('text_explanation'),
+              () => showQuestionTextExplanationSheet(context: context, explanation: explanation),
+            ),
+          if (hasAudio)
+            button(
+              Icons.volume_up_rounded,
+              strings.t('audio_explanation'),
+              () => showQuestionAudioExplanationSheet(context: context, audioUrl: audioUrl),
+            ),
+        ],
       ),
     );
   }
@@ -324,7 +382,7 @@ Future<void> showQuestionTextExplanationSheet({
                             ),
                             const SizedBox(width: 7),
                             Text(
-                              strings.t('explanation'),
+                              strings.t('text_explanation'),
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,

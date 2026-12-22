@@ -594,52 +594,10 @@ class _AnswerCard extends StatelessWidget {
               ),
             ),
           ),
-          if (question.audio.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () {
-                  showQuestionAudioExplanationSheet(
-                    context: context,
-                    audioUrl: question.audio,
-                  );
-                },
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                ),
-                icon: Icon(Icons.volume_up_rounded, size: 18),
-                label: Text(
-                  strings.t('audio_explanation'),
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ],
-          if (question.explanation.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceSoft,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                question.explanation,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.45,
-                  color: AppColors.text.withValues(alpha: 0.86),
-                ),
-              ),
-            ),
-          ],
+          QuestionExplanationButtons(
+            explanation: question.explanation,
+            audioUrl: question.audio,
+          ),
         ],
       ),
     );

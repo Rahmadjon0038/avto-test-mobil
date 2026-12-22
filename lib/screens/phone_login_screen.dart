@@ -16,6 +16,7 @@ import '../models/auth_session.dart';
 import '../services/api_client.dart';
 import '../utils/uz_phone.dart';
 import '../widgets/login_hero.dart';
+import '../widgets/language_flag.dart';
 import '../widgets/top_bar.dart';
 import 'language_selection_page.dart';
 import 'privacy_policy_page.dart';
@@ -674,10 +675,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
               iconColor: _primary,
               onTap: widget.onClose!,
             ),
-      trailing: TopBarButton(
-        icon: Icons.language_rounded,
-        onTap: _openLanguageSheet,
-      ),
+      trailing: LanguageFlagButton(onTap: _openLanguageSheet),
     );
   }
 

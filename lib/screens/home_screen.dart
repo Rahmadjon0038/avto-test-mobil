@@ -16,6 +16,7 @@ import 'tickets_page.dart';
 import 'topics_page.dart';
 import 'marathon_page.dart';
 import 'videos_page.dart';
+import '../widgets/app_sheet.dart';
 import '../widgets/language_flag.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/social_links.dart';
@@ -88,47 +89,13 @@ class HomeScreen extends StatelessWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 42,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: InkWell(
-                          onTap: () => _openLanguageSheet(context),
-                          borderRadius: BorderRadius.circular(14),
-                          child: Icon(
-                            Icons.language_rounded,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+                      LanguageFlagButton(onTap: () => _openLanguageSheet(context)),
                       const SizedBox(width: 8),
-                      Container(
-                        width: 42,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: themeMode == ThemeMode.dark ? const Color(0xFFD97706) : AppColors.violet,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: InkWell(
-                          onTap: () {
-                            final nextMode = themeMode == ThemeMode.dark
-                                ? ThemeMode.light
-                                : ThemeMode.dark;
-                            onThemeModeChanged(nextMode);
-                          },
-                          borderRadius: BorderRadius.circular(14),
-                          child: Icon(
-                            themeMode == ThemeMode.dark
-                                ? Icons.light_mode_rounded
-                                : Icons.dark_mode_outlined,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                        ),
+                      TopBarButton(
+                        icon: Icons.settings_rounded,
+                        color: AppColors.violet,
+                        tooltip: strings.t('settings'),
+                        onTap: () => _openSettingsSheet(context),
                       ),
                       const SizedBox(width: 8),
                       // Kirish ixtiyoriy: mehmonga "Kirish", akkaunti borga profil.
@@ -763,6 +730,13 @@ class HomeScreen extends StatelessWidget {
     ).whenComplete(nameController.dispose);
   }
 
+  void _openSettingsSheet(BuildContext context) {
+    showAppSheet<void>(
+      context: context,
+      builder: (_) => _SettingsSheet(onThemeModeChanged: onThemeModeChanged),
+    );
+  }
+
   void _openLanguageSheet(BuildContext context) {
     final strings = AppStrings.of(context);
     showModalBottomSheet<void>(
@@ -849,9 +823,6 @@ class HomeScreen extends StatelessWidget {
                   onLanguageChanged(AppLanguageStore.ru);
                 },
               ),
-              // Mehmonda profil yo'q, shuning uchun interfeys o'lchami shu yerda ham turadi.
-              const SizedBox(height: 16),
-              const UiScalePicker(),
             ],
           ),
         );
@@ -1139,6 +1110,123 @@ class _SectionCard extends StatelessWidget {
                 size: 20,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sozlamalar: yorug‘/tungi rejim va interfeys o‘lchami.
+class _SettingsSheet extends StatelessWidget {
+  const _SettingsSheet({required this.onThemeModeChanged});
+
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    Theme.of(context); // Mavzu almashganda oyna ranglari ham yangilansin.
+    final dark = AppColors.isDarkMode;
+    final heading = TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      color: AppColors.text,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          strings.t('settings'),
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.text,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(strings.t('appearance'), style: heading),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _ThemeOption(
+                icon: Icons.light_mode_rounded,
+                iconColor: const Color(0xFFF59E0B),
+                label: strings.t('theme_light'),
+                selected: !dark,
+                onTap: () => onThemeModeChanged(ThemeMode.light),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ThemeOption(
+                icon: Icons.dark_mode_rounded,
+                iconColor: AppColors.violet,
+                label: strings.t('theme_dark'),
+                selected: dark,
+                onTap: () => onThemeModeChanged(ThemeMode.dark),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        const UiScalePicker(),
+      ],
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.surfaceTint : AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            height: 92,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.border,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 34, color: iconColor),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

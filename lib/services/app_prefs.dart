@@ -11,9 +11,9 @@ class AppPrefs {
   static const String _shuffleOptionsKey = 'question_page_shuffle_options';
   static const String _centerQuestionKey = 'question_page_center_question';
 
-  /// Interfeys o'lchami. 1.0 — eski ko'rinish; standart qiymat undan biroz ixcham.
+  /// Interfeys o'lchami. Standart — 1.0 ("Oddiy"); foydalanuvchi sozlamalardan o'zgartiradi.
   static const List<double> scales = <double>[0.8, 0.9, 1.0, 1.1];
-  static const double defaultScale = 0.9;
+  static const double defaultScale = 1.0;
 
   static final ValueNotifier<double> uiScale = ValueNotifier<double>(defaultScale);
 

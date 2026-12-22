@@ -816,47 +816,10 @@ class _MistakeCard extends StatelessWidget {
               correctIndex: question.correctIndex,
               interactive: false,
             ),
-            if (question.explanation.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                question.explanation,
-                style: TextStyle(
-                  fontSize: 13.6,
-                  height: 1.44,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
-            if (question.audio.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    showQuestionAudioExplanationSheet(
-                      context: context,
-                      audioUrl: question.audio,
-                    );
-                  },
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  icon: Icon(Icons.volume_up_rounded, size: 18),
-                  label: Text(
-                    AppStrings.of(context).t('audio_explanation'),
-                    style: TextStyle(
-                      fontSize: 12.4,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            QuestionExplanationButtons(
+              explanation: question.explanation,
+              audioUrl: question.audio,
+            ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,

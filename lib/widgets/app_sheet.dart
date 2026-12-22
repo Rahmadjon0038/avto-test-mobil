@@ -18,6 +18,7 @@ Future<T?> showAppSheet<T>({
     enableDrag: dismissible,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
+      Theme.of(sheetContext); // Mavzu almashsa, ochiq oyna ham qayta chizilsin.
       final keyboard = MediaQuery.viewInsetsOf(sheetContext).bottom;
       final bottomInset = keyboard > 0 ? 16.0 : sheetBottomInset(sheetContext);
       return PopScope(
