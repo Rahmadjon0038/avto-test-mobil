@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_colors.dart';
 import '../core/app_constants.dart';
@@ -20,6 +19,7 @@ import '../screens/splash_screen.dart';
 import '../screens/theory/theory_common.dart';
 import '../services/app_prefs.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/force_update_screen.dart';
 import '../widgets/social_links.dart';
 import '../widgets/ui_scale.dart';
 import '../services/api_client.dart';
@@ -44,8 +44,6 @@ class _TopshirdiAppState extends State<TopshirdiApp>
   /// Ochilish animatsiyasi ilova ishga tushganda bir marta ko'rsatiladi.
   bool _introDone = false;
   bool _passwordChangePromptShown = false;
-  bool _updatePromptShown = false;
-  bool _updatePromptVisible = false;
   ThemeMode _themeMode = ThemeMode.light;
   bool _offline = false;
   String? _languageCode;
@@ -71,7 +69,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startBootstrapRefreshTimer();
-      unawaited(_refreshBootstrapData(showPromptIfNeeded: true));
+      unawaited(_refreshBootstrapData());
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
@@ -83,7 +81,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     _bootstrapRefreshTimer?.cancel();
     _bootstrapRefreshTimer = Timer.periodic(_bootstrapRefreshInterval, (_) {
       if (!mounted || _loading) return;
-      unawaited(_refreshBootstrapData(showPromptIfNeeded: false));
+      unawaited(_refreshBootstrapData());
     });
   }
 
@@ -120,7 +118,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     setState(() => _loading = false);
     _startBootstrapRefreshTimer();
     unawaited(_validateStoredSession());
-    unawaited(_refreshBootstrapData(showPromptIfNeeded: true));
+    unawaited(_refreshBootstrapData());
   }
 
   Future<PackageInfo?> _readPackageInfo() async {
@@ -221,23 +219,15 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     }
   }
 
-  Future<void> _refreshBootstrapData({bool showPromptIfNeeded = false}) async {
-    final previousUpdatedAt = _appConfig?.updatedAt;
-    AppBootstrapConfig? loadedConfig;
+  Future<void> _refreshBootstrapData() async {
     try {
       final config = await ApiClient.appConfig();
-      loadedConfig = config;
       await BootstrapStore.saveAppConfig(config);
       OfflineCacheStore.setAppConfig(config);
       final cachedManifest = await BootstrapStore.loadOfflineManifest();
       OfflineCacheStore.setOfflineManifest(cachedManifest);
       if (!mounted) return;
-      setState(() {
-        if (previousUpdatedAt != config.updatedAt) {
-          _updatePromptShown = false;
-        }
-        _appConfig = config;
-      });
+      setState(() => _appConfig = config);
 
       if (config.syncOnLaunch) {
         try {
@@ -250,143 +240,12 @@ class _TopshirdiAppState extends State<TopshirdiApp>
       }
     } catch (_) {
       final cachedConfig = await BootstrapStore.loadAppConfig();
-      loadedConfig = cachedConfig;
       final cachedManifest = await BootstrapStore.loadOfflineManifest();
       OfflineCacheStore.setAppConfig(cachedConfig);
       OfflineCacheStore.setOfflineManifest(cachedManifest);
       if (!mounted) return;
-      setState(() {
-        if (cachedConfig?.updatedAt != previousUpdatedAt) {
-          _updatePromptShown = false;
-        }
-        _appConfig = cachedConfig;
-      });
+      setState(() => _appConfig = cachedConfig);
     }
-
-    final currentConfig = loadedConfig ?? _appConfig;
-    final shouldShowModal =
-        currentConfig != null && _isForceUpdateRequired(currentConfig);
-
-    if (mounted && !shouldShowModal && _updatePromptVisible) {
-      final navigator = _navigatorKey.currentState;
-      if (navigator != null) {
-        navigator.maybePop();
-      }
-      _updatePromptVisible = false;
-      _updatePromptShown = false;
-    }
-
-    if (showPromptIfNeeded && mounted) {
-      _maybeShowAppUpdateWarning();
-    }
-  }
-
-  void _maybeShowAppUpdateWarning() {
-    final config = _appConfig;
-    if (config == null || _updatePromptShown) return;
-
-    final context = _navigatorKey.currentContext;
-    if (context == null) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final ctx = _navigatorKey.currentContext;
-      if (ctx == null) return;
-      final showModal = _isForceUpdateRequired(config);
-      if (!showModal) return;
-      _updatePromptShown = true;
-      _updatePromptVisible = true;
-      final shouldContinue = await showDialog<bool>(
-        context: ctx,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          final languageCode = _languageCode ?? AppLanguageStore.currentCode;
-          final title = config.warning.titleFor(languageCode);
-          final message = config.warning.messageFor(languageCode);
-          final actionLabel = config.warning.actionLabelFor(languageCode);
-          final openUrl = _resolveStoreUrl(config);
-          return Dialog(
-            insetPadding: const EdgeInsets.all(20),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceTint,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Icon(
-                          Icons.system_update_alt_rounded,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.text,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    message,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.45,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () async {
-                        final url = Uri.tryParse(openUrl);
-                        if (url != null) {
-                          await launchUrl(
-                            url,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                        if (dialogContext.mounted) {
-                          Navigator.of(dialogContext).pop(true);
-                        }
-                      },
-                      child: Text(actionLabel),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-
-      _updatePromptVisible = false;
-      if (shouldContinue == false && mounted) {
-        _updatePromptShown = false;
-      }
-    });
   }
 
   bool _isForceUpdateRequired(AppBootstrapConfig config) {
@@ -468,6 +327,21 @@ class _TopshirdiAppState extends State<TopshirdiApp>
       }
     }
     return 0;
+  }
+
+  Widget? _forceUpdateScreen() {
+    final config = _appConfig;
+    if (_loading || !_introDone || config == null) return null;
+    if (!_isForceUpdateRequired(config)) return null;
+    final languageCode = _languageCode ?? AppLanguageStore.currentCode;
+    return Positioned.fill(
+      child: ForceUpdateScreen(
+        title: config.warning.titleFor(languageCode),
+        message: config.warning.messageFor(languageCode),
+        actionLabel: config.warning.actionLabelFor(languageCode),
+        storeUrl: _resolveStoreUrl(config),
+      ),
+    );
   }
 
   String _resolveStoreUrl(AppBootstrapConfig config) {
@@ -641,7 +515,12 @@ class _TopshirdiAppState extends State<TopshirdiApp>
         title: 'Topshirdi Mobil Ilova',
         themeMode: _themeMode,
         // Foydalanuvchi tanlagan interfeys o'lchami butun ilovaga qo'llanadi.
-        builder: (context, child) => UiScale(child: child!),
+        // Majburiy yangilash oynasi barcha sahifalar ustida turadi.
+        builder: (context, child) => UiScale(
+          child: Stack(
+            children: [child!, ?_forceUpdateScreen()],
+          ),
+        ),
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
         home: _loading || !_introDone
