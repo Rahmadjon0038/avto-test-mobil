@@ -7,6 +7,7 @@ import '../../models/auth_session.dart';
 import '../../services/api_client.dart';
 import '../../utils/friendly_error_message.dart';
 import '../../widgets/question_network_image.dart';
+import '../../widgets/option_key_label.dart';
 import 'theory_common.dart';
 
 class RoadSign {
@@ -610,7 +611,7 @@ class _SignQuizState extends State<_SignQuiz> {
           child: SignPicture(sign: question.sign),
         ),
         const SizedBox(height: 8),
-        for (final option in question.options)
+        for (final (position, option) in question.options.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 7),
             child: GestureDetector(
@@ -619,7 +620,18 @@ class _SignQuizState extends State<_SignQuiz> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: theoryCard(color: fill(option), border: border(option)),
-                child: Text(option.name, style: TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: answered && (option.id == question.sign.id || option.id == chosen) ? Colors.white : AppColors.text)),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(color: AppColors.surfaceSoft, shape: BoxShape.circle),
+                      child: OptionKeyLabel(position),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(option.name, style: TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: answered && (option.id == question.sign.id || option.id == chosen) ? Colors.white : AppColors.text))),
+                  ],
+                ),
               ),
             ),
           ),
@@ -634,7 +646,7 @@ class _SignQuizState extends State<_SignQuiz> {
           crossAxisSpacing: 8,
           childAspectRatio: 1.15,
           children: [
-            for (final option in question.options)
+            for (final (position, option) in question.options.indexed)
               GestureDetector(
                 onTap: () => choose(option),
                 child: Container(
@@ -646,6 +658,10 @@ class _SignQuizState extends State<_SignQuiz> {
                   ),
                   child: Column(
                     children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('F${position + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.black54)),
+                      ),
                       Expanded(child: SignPicture(sign: option)),
                       if (answered) Text(option.code, style: const TextStyle(fontSize: 11, color: Colors.black87)),
                     ],

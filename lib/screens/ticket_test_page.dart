@@ -22,6 +22,7 @@ import '../widgets/question_swipe_detector.dart';
 import '../widgets/test_metrics.dart';
 import '../widgets/two_step_confirm.dart';
 import '../widgets/question_result_modal.dart';
+import '../widgets/option_key_label.dart';
 
 class TicketTestPage extends StatefulWidget {
   const TicketTestPage({
@@ -491,15 +492,7 @@ class _TicketTestPageState extends State<TicketTestPage> with OptionShuffle<Tick
                                               color: showResult && (isCorrect || selected) ? Colors.white : AppColors.surfaceSoft,
                                               shape: BoxShape.circle,
                                             ),
-                                            child: Icon(
-                                              showResult && isCorrect
-                                                  ? Icons.check_rounded
-                                                  : showResult && selected
-                                                  ? Icons.close_rounded
-                                                  : Icons.circle_outlined,
-                                              size: 16,
-                                              color: showResult && isCorrect ? AppColors.success : showResult && selected ? AppColors.danger : AppColors.textSoft,
-                                            ),
+                                            child: showResult && (isCorrect || selected)                                              ? Icon(                                                  isCorrect ? Icons.check_rounded : Icons.close_rounded,                                                  size: 16,                                                  color: isCorrect ? AppColors.success : AppColors.danger,                                                )                                              : OptionKeyLabel(position),
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(

@@ -15,6 +15,7 @@ import '../widgets/question_result_modal.dart';
 import '../widgets/question_swipe_detector.dart';
 import '../widgets/test_metrics.dart';
 import '../widgets/two_step_confirm.dart';
+import '../widgets/option_key_label.dart';
 
 class MistakesPage extends StatefulWidget {
   const MistakesPage({super.key, required this.session, this.onSessionUpdated});
@@ -875,6 +876,7 @@ class _CompactOptionList extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(top: 8),
             child: _CompactOptionListItem(
+              position: position,
               option: options[index],
               selected: selectedIndex == index,
               correct: index == correctIndex,
@@ -887,6 +889,7 @@ class _CompactOptionList extends StatelessWidget {
         }
 
         return _CompactOptionListItem(
+          position: position,
           option: options[index],
           selected: selectedIndex == index,
           correct: index == correctIndex,
@@ -902,6 +905,7 @@ class _CompactOptionList extends StatelessWidget {
 
 class _CompactOptionListItem extends StatelessWidget {
   const _CompactOptionListItem({
+    required this.position,
     required this.option,
     required this.selected,
     required this.correct,
@@ -911,6 +915,7 @@ class _CompactOptionListItem extends StatelessWidget {
     this.pending = false,
   });
 
+  final int position;
   final String option;
   final bool selected;
   final bool correct;
@@ -953,15 +958,10 @@ class _CompactOptionListItem extends StatelessWidget {
         : selected
         ? AppColors.primary
         : (isDark ? const Color(0xFF2A3550) : const Color(0xFFE9EDF6));
-    final icon = hasAnswered
-        ? correct
-              ? Icons.check_rounded
-              : selected
-              ? Icons.close_rounded
-              : Icons.circle_outlined
-        : selected
-        ? Icons.check_rounded
-        : Icons.circle_outlined;
+    // Javob berilgach to'g'ri va tanlangan variantda belgi, qolganida F1, F2 ... turadi.
+    final icon = hasAnswered && (correct || selected)
+        ? (correct ? Icons.check_rounded : Icons.close_rounded)
+        : null;
     final textColor = pending
         ? TwoStepConfirm.pendingText
         : hasAnswered
@@ -998,15 +998,13 @@ class _CompactOptionListItem extends StatelessWidget {
                   color: iconBackground,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 13,
-                  color: hasAnswered && (correct || selected)
-                      ? (correct ? AppColors.success : AppColors.danger)
-                      : selected
-                      ? Colors.white
-                      : AppColors.textSoft,
-                ),
+                child: icon == null
+                    ? OptionKeyLabel(position, fontSize: 9)
+                    : Icon(
+                        icon,
+                        size: 13,
+                        color: correct ? AppColors.success : AppColors.danger,
+                      ),
               ),
               const SizedBox(width: 8),
               Expanded(

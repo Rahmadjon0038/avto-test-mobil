@@ -556,13 +556,13 @@ class _AnswerCard extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: Text(
-                        String.fromCharCode(65 + entry.key),
+                        'F${entry.key + 1}',
                         style: TextStyle(
                           color: entry.key == question.correctIndex
                               ? AppColors.success
                               : AppColors.text.withValues(alpha: 0.7),
                           fontWeight: FontWeight.w800,
-                          fontSize: 10,
+                          fontSize: 9.5,
                         ),
                       ),
                     ),
