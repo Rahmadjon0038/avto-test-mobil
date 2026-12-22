@@ -16,6 +16,7 @@ import 'tickets_page.dart';
 import 'topics_page.dart';
 import 'marathon_page.dart';
 import 'videos_page.dart';
+import '../widgets/language_flag.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/social_links.dart';
 import '../widgets/ui_scale.dart';
@@ -817,6 +818,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               _LanguageOption(
+                code: AppLanguageStore.uzLatn,
                 label: strings.t('uz_latn'),
                 selected: AppLanguageScope.of(context).languageCode ==
                     AppLanguageStore.uzLatn,
@@ -827,6 +829,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _LanguageOption(
+                code: AppLanguageStore.uzCyrl,
                 label: strings.t('uz_cyrl'),
                 selected: AppLanguageScope.of(context).languageCode ==
                     AppLanguageStore.uzCyrl,
@@ -837,6 +840,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _LanguageOption(
+                code: AppLanguageStore.ru,
                 label: strings.t('ru'),
                 selected:
                     AppLanguageScope.of(context).languageCode == AppLanguageStore.ru,
@@ -1144,11 +1148,13 @@ class _SectionCard extends StatelessWidget {
 
 class _LanguageOption extends StatelessWidget {
   const _LanguageOption({
+    required this.code,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  final String code;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -1173,21 +1179,7 @@ class _LanguageOption extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.primary.withValues(alpha: 0.12)
-                      : AppColors.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  selected ? Icons.check_circle_rounded : Icons.language_rounded,
-                  color: selected ? AppColors.primary : AppColors.textSoft,
-                  size: 21,
-                ),
-              ),
+              LanguageFlag(code),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -1199,6 +1191,12 @@ class _LanguageOption extends StatelessWidget {
                   ),
                 ),
               ),
+              if (selected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
             ],
           ),
         ),

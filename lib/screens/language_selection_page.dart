@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
+import '../widgets/language_flag.dart';
 import '../widgets/sheet_insets.dart';
 
 const _lsText = Color(0xFF0B1220);
@@ -45,6 +46,7 @@ class LanguageSelectionPage extends StatelessWidget {
     return [
       for (final code in _lsCodes)
         _LanguageRow(
+          code: code,
           title: _lsName(strings, code),
           selected: code == selected,
           onTap: () => onTap(code),
@@ -71,16 +73,16 @@ class LanguageSelectionPage extends StatelessWidget {
                       'Tilni tanlang',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 26,
+                        fontSize: 32,
                         fontWeight: FontWeight.w800,
                         color: _lsText,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 10),
                     const Text(
                       'Тилни танланг · Выберите язык',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: _lsText),
+                      style: TextStyle(fontSize: 17, color: _lsText),
                     ),
                     const SizedBox(height: 28),
                     _LanguageButton(
@@ -189,11 +191,13 @@ class _LanguageButton extends StatelessWidget {
 
 class _LanguageRow extends StatelessWidget {
   const _LanguageRow({
+    required this.code,
     required this.title,
     required this.selected,
     required this.onTap,
   });
 
+  final String code;
   final String title;
   final bool selected;
   final VoidCallback onTap;
@@ -213,6 +217,8 @@ class _LanguageRow extends StatelessWidget {
           ),
           child: Row(
             children: [
+              LanguageFlag(code),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   title,
