@@ -562,7 +562,7 @@ class _MarathonPageState extends State<MarathonPage> with OptionShuffle<Marathon
                             ),
                           ),
                         )
-                      else
+                      else ...[
                         Expanded(
                           child: SingleChildScrollView(
                             controller: _scrollController,
@@ -807,31 +807,32 @@ class _MarathonPageState extends State<MarathonPage> with OptionShuffle<Marathon
                                     ),
                                   );
                                 }),
-                                const SizedBox(height: 8),
-                                QuestionExplanationFooter(
-                                  questionText: question.text,
-                                  correctAnswer: question.correctAnswer,
-                                  explanation: question.explanation,
-                                  audioUrl: question.audio,
-                                  onFinish: _resultShown
-                                      ? () => _showLockedRestartModal()
-                                      : () async {
-                                          if (_answers.containsKey(
-                                            question.id,
-                                          )) {
-                                            _saveAnswer(
-                                              _currentIndex,
-                                              _answers[question.id]!,
-                                            );
-                                          }
-                                          await _showFinishModal();
-                                        },
-                                  onRestart: _restartMarathon,
-                                ),
                               ],
                             ),
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        QuestionExplanationFooter(
+                          questionText: question.text,
+                          correctAnswer: question.correctAnswer,
+                          explanation: question.explanation,
+                          audioUrl: question.audio,
+                          onFinish: _resultShown
+                              ? () => _showLockedRestartModal()
+                              : () async {
+                                  if (_answers.containsKey(
+                                    question.id,
+                                  )) {
+                                    _saveAnswer(
+                                      _currentIndex,
+                                      _answers[question.id]!,
+                                    );
+                                  }
+                                  await _showFinishModal();
+                                },
+                          onRestart: _restartMarathon,
+                        ),
+                      ],
                     ],
                   ),
           ),
