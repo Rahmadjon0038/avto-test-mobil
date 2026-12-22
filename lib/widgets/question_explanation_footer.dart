@@ -195,19 +195,17 @@ class _ActionChip extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: borderColor),
             ),
-            child: Row(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 16, color: iconColor),
-                const SizedBox(width: 4),
-                Flexible(
+                const SizedBox(height: 1),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Text(
                     label,
-                    textAlign: TextAlign.center,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,

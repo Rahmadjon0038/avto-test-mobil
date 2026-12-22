@@ -5,6 +5,7 @@ import '../core/app_colors.dart';
 class TopBar extends StatelessWidget {
   const TopBar({
     super.key,
+    this.leading,
     this.trailing,
     this.backgroundColor,
     this.borderColor,
@@ -12,6 +13,7 @@ class TopBar extends StatelessWidget {
     this.brandColor,
   });
 
+  final Widget? leading;
   final Widget? trailing;
   final Color? backgroundColor;
   final Color? borderColor;
@@ -42,17 +44,69 @@ class TopBar extends StatelessWidget {
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Row(
             children: [
-              _BrandMark(color: brandColor ?? AppColors.primary),
-              const Spacer(),
-              if (trailing case final Widget widget) widget,
+              if (leading case final Widget widget) ...[
+                widget,
+                const SizedBox(width: 10),
+              ],
+              // Katta o'lchamda yoki uzun tarjimada joy qolmasa, logotip biroz kichrayadi.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _BrandMark(color: brandColor ?? AppColors.primary),
+                  ),
+                ),
+              ),
+              if (trailing case final Widget widget) ...[
+                const SizedBox(width: 8),
+                widget,
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+/// Navbardagi kvadrat tugma (bosh sahifadagi tugmalar bilan bir xil o'lchamda).
+class TopBarButton extends StatelessWidget {
+  const TopBarButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.color,
+    this.iconColor = Colors.white,
+    this.tooltip,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final Color? color;
+  final Color iconColor;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = Material(
+      color: color ?? AppColors.primary,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          width: 42,
+          height: 32,
+          child: Icon(icon, size: 20, color: iconColor),
+        ),
+      ),
+    );
+    final label = tooltip;
+    return label == null ? button : Semantics(label: label, button: true, child: button);
   }
 }
 

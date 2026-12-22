@@ -195,7 +195,7 @@ class _CustomTestPageState extends State<CustomTestPage> {
                             children: [
                               Text(
                                 widget.ticket.title,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 17,

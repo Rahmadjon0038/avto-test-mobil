@@ -711,7 +711,7 @@ class _RuleReaderPageState extends State<_RuleReaderPage> {
                     child: OutlinedButton.icon(
                       onPressed: () => _go(_index - 1),
                       icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                      label: Text(_sections[_index - 1]['title'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: Text(_sections[_index - 1]['title'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
                   ),
                 if (_index > 0 && _index < _sections.length - 1) const SizedBox(width: 8),
@@ -724,7 +724,7 @@ class _RuleReaderPageState extends State<_RuleReaderPage> {
                       },
                       iconAlignment: IconAlignment.end,
                       icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                      label: Text(_sections[_index + 1]['title'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: Text(_sections[_index + 1]['title'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
                   ),
               ],

@@ -15,6 +15,7 @@ import '../l10n/app_strings.dart';
 import '../models/auth_session.dart';
 import '../services/api_client.dart';
 import '../utils/uz_phone.dart';
+import '../widgets/login_hero.dart';
 import '../widgets/top_bar.dart';
 import 'language_selection_page.dart';
 import 'privacy_policy_page.dart';
@@ -415,29 +416,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TopBar(
-                backgroundColor: Colors.white,
-                borderColor: _border,
-                shadowColor: const Color(0x14000000),
-                brandColor: _primary,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      onPressed: _openLanguageSheet,
-                      icon: const Icon(
-                        Icons.language_rounded,
-                        color: Color(0xFF1D4ED8),
-                      ),
-                    ),
-                    if (widget.onClose != null)
-                      IconButton(
-                        onPressed: widget.onClose,
-                        icon: const Icon(Icons.close_rounded, color: _muted),
-                      ),
-                  ],
-                ),
-              ),
+              _buildModernHeader(strings),
               const SizedBox(height: 28),
               Text(
                 strings.t('tg_title'),
@@ -526,17 +505,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     ).push(MaterialPageRoute(builder: (_) => const PrivacyPolicyPage()));
   }
 
-  String get _languageLabel {
-    switch (AppLanguageStore.currentCode) {
-      case AppLanguageStore.uzCyrl:
-        return 'ЎЗ';
-      case 'ru':
-        return 'RU';
-      default:
-        return 'UZ';
-    }
-  }
-
   Widget _buildModern(AppStrings strings) {
     return Scaffold(
       backgroundColor: Colors.white,
@@ -559,7 +527,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: ConstrainedBox(
@@ -572,7 +540,35 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       children: [
                         _buildModernHeader(strings),
                         const Spacer(),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 12),
+                        // Rasm ekranda qolgan joyga moslashadi.
+                        LoginHero(
+                          height: (constraints.maxHeight - 500)
+                              .clamp(140.0, 260.0),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          strings.t('login_hero_title'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            height: 1.25,
+                            fontWeight: FontWeight.w800,
+                            color: _text,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          strings.t('login_hero_subtitle'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.35,
+                            color: _muted,
+                          ),
+                        ),
+                        const Spacer(),
+                        const SizedBox(height: 18),
                         // Telegram asosiy usul: birinchi turadi va darhol ko'rinadi.
                         if (_waitingTelegram)
                           _buildWaitingCard(strings)
@@ -664,84 +660,24 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   }
 
   Widget _buildModernHeader(AppStrings strings) {
-    return Row(
-      children: [
-        if (widget.onClose != null)
-          IconButton(
-            onPressed: widget.onClose,
-            icon: const Icon(Icons.arrow_back_rounded, color: _navy),
-          ),
-        // Logotip asl holida (assets/logo.png) qoladi.
-        Container(
-          width: 52,
-          height: 52,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1F3B54D4),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Image.asset('assets/logo.png', fit: BoxFit.contain),
-        ),
-        const SizedBox(width: 12),
-        const Expanded(
-          child: Text(
-            'Topshirdi',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              fontStyle: FontStyle.italic,
-              letterSpacing: -0.3,
-              color: _titleBlue,
+    // Kirish sahifasi har doim och rangda, shuning uchun navbar ham.
+    return TopBar(
+      backgroundColor: Colors.white,
+      borderColor: _border,
+      shadowColor: const Color(0x14000000),
+      brandColor: _primary,
+      leading: widget.onClose == null
+          ? null
+          : TopBarButton(
+              icon: Icons.arrow_back_rounded,
+              color: const Color(0xFFEFF4FF),
+              iconColor: _primary,
+              onTap: widget.onClose!,
             ),
-          ),
-        ),
-        InkWell(
-          onTap: _openLanguageSheet,
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x143B54D4),
-                  blurRadius: 14,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.language_rounded, size: 19, color: _navy),
-                const SizedBox(width: 7),
-                Text(
-                  _languageLabel,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: _navy,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 22,
-                  color: Color(0xFF7A829C),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+      trailing: TopBarButton(
+        icon: Icons.language_rounded,
+        onTap: _openLanguageSheet,
+      ),
     );
   }
 
@@ -800,6 +736,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   }
 
   Widget _buildPlatformSignInButton() {
+    final strings = AppStrings.of(context);
     final isApple = _showApple;
     final foreground = isApple ? Colors.white : const Color(0xFF202124);
     return SizedBox(
@@ -840,12 +777,17 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
             else
               const _GoogleMark(),
             const SizedBox(width: 11),
-            Text(
-              isApple ? 'Sign in with Apple' : 'Google orqali kirish',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: foreground,
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  strings.t(isApple ? 'apple_sign_in' : 'google_sign_in'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: foreground,
+                  ),
+                ),
               ),
             ),
           ],

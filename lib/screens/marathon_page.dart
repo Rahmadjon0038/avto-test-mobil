@@ -495,7 +495,7 @@ class _MarathonPageState extends State<MarathonPage> {
                               children: [
                                 Text(
                                   strings.t('marathon_title'),
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 17,

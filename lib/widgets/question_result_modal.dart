@@ -76,7 +76,7 @@ Future<void> showQuestionResultModal({
                     unanswered: unanswered,
                     percent: percent,
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       children: [
@@ -146,7 +146,7 @@ class _ResultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(16),
@@ -157,13 +157,13 @@ class _ResultRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textMuted,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Text(
             value,
             style: TextStyle(
@@ -197,10 +197,10 @@ class _ResultPieChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     return SizedBox(
-      width: 138,
+      width: 108,
       child: SizedBox(
-        width: 120,
-        height: 120,
+        width: 108,
+        height: 108,
         child: CustomPaint(
           painter: _ResultPiePainter(
             correct: correct,

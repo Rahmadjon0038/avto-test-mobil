@@ -220,7 +220,7 @@ class _TopicTestPageState extends State<TopicTestPage> {
                             children: [
                               Text(
                                 widget.topic.title,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 17,

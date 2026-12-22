@@ -87,14 +87,15 @@ class TheoryScaffold extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.text),
                         ),
-                        if (subtitle != null)
+                        // Tugmalar ko'p bo'lib joy qolmasa, kichik sarlavha yashiriladi.
+                        if (subtitle != null && actions.length < 3)
                           Text(
                             subtitle!,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                           ),

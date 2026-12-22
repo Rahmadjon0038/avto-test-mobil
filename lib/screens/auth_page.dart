@@ -12,6 +12,7 @@ import '../services/api_client.dart';
 import '../l10n/app_strings.dart';
 import '../models/auth_session.dart';
 import '../utils/uz_phone.dart';
+import '../widgets/top_bar.dart';
 
 const _authBackground = Colors.white;
 const _authSurface = Colors.white;
@@ -315,7 +316,7 @@ class _AuthPageState extends State<AuthPage> {
               return SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   16,
-                  12,
+                  2,
                   16,
                   22 + MediaQuery.viewInsetsOf(context).bottom,
                 ),
@@ -327,17 +328,13 @@ class _AuthPageState extends State<AuthPage> {
                     mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          _BackCircle(
-                            onTap: () => Navigator.of(context).maybePop(),
-                          ),
-                          const Spacer(),
-                          const _AuthBrand(),
-                          const Spacer(),
-                          const SizedBox(width: 48),
-                        ],
+                      TopBar(
+                        leading: TopBarButton(
+                          icon: Icons.arrow_back_rounded,
+                          color: AppColors.surfaceTint,
+                          iconColor: AppColors.primary,
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
                       ),
                       const SizedBox(height: 28),
                       Center(
@@ -510,71 +507,6 @@ class _AuthPageState extends State<AuthPage> {
             },
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _BackCircle extends StatelessWidget {
-  const _BackCircle({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 28,
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0F000000),
-                blurRadius: 14,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.text,
-            size: 24,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AuthBrand extends StatelessWidget {
-  const _AuthBrand();
-
-  @override
-  Widget build(BuildContext context) {
-    return RichText(
-      textAlign: TextAlign.center,
-      text: TextSpan(
-        style: TextStyle(
-          fontSize: 19,
-          fontWeight: FontWeight.w800,
-          height: 1.0,
-          letterSpacing: -0.2,
-        ),
-        children: [
-          TextSpan(
-            text: 'Topshirdi',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
       ),
     );
   }

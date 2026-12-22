@@ -130,11 +130,16 @@ class _ScaleOption extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color),
+                  ),
+                ),
               ),
             ],
           ),

@@ -241,7 +241,7 @@ class _RoadSignsPageState extends State<RoadSignsPage> {
                             crossAxisCount: _columns,
                             mainAxisSpacing: 8,
                             crossAxisSpacing: 8,
-                            childAspectRatio: _columns == 2 ? 0.86 : _columns == 3 ? 0.68 : 0.6,
+                            childAspectRatio: _columns == 2 ? 0.8 : _columns == 3 ? 0.6 : 0.68,
                           ),
                           itemCount: group.signs.length,
                           itemBuilder: (context, i) => _buildCard(group.signs[i], flat, memorize),
@@ -270,7 +270,7 @@ class _RoadSignsPageState extends State<RoadSignsPage> {
         });
       },
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(4),
         decoration: theoryCard(),
         child: Column(
           children: [
@@ -284,15 +284,16 @@ class _RoadSignsPageState extends State<RoadSignsPage> {
             ),
             const SizedBox(height: 4),
             Text(sign.code, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: AppColors.primary)),
-            SizedBox(
-              height: 27,
+            // Eng zich ko'rinishda (4 ustun) nom sig'maydi: faqat rasm va raqam.
+            if (_columns < 4 || memorize) SizedBox(
+              height: 38,
               child: Text(
                 hidden ? '?' : sign.name,
                 textAlign: TextAlign.center,
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: hidden ? 18 : 10.5,
+                  fontSize: hidden ? 18 : 10,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
                   color: hidden ? AppColors.textSoft : AppColors.text,

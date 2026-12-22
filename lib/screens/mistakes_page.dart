@@ -657,14 +657,17 @@ class _TabButton extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.7,
-                    fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : AppColors.text,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 11.7,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : AppColors.text,
+                    ),
                   ),
                 ),
               ),
@@ -1045,8 +1048,6 @@ class _CompactOptionListItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   option,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.4,
                     height: 1.24,

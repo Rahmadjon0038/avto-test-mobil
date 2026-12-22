@@ -605,7 +605,7 @@ class _ExamPageState extends State<ExamPage> {
                               children: [
                                 Text(
                                   strings.t('exam_title'),
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 17,
