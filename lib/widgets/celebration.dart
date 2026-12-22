@@ -34,7 +34,7 @@ class CelebrationBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF16A34A), Color(0xFF0EA5E9)]),
+        gradient: const LinearGradient(colors: [Color(0xFF16A34A), Color(0xFF0284C7)]),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -76,9 +76,9 @@ class _CelebrationEffectsState extends State<_CelebrationEffects> with SingleTic
     final random = math.Random();
     final colors = <Color>[
       AppColors.primary,
-      const Color(0xFF22C55E),
-      const Color(0xFFF59E0B),
-      const Color(0xFFEF4444),
+      const Color(0xFF16A34A),
+      const Color(0xFFD97706),
+      const Color(0xFFDC2626),
       const Color(0xFFA855F7),
       const Color(0xFF06B6D4),
     ];

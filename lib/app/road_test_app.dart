@@ -800,11 +800,11 @@ ThemeData _buildTheme(Brightness brightness) {
     error: AppColors.danger,
     onError: Colors.white,
   );
-  final background = isDark ? const Color(0xFF0B1220) : const Color(0xFFF2F2F7);
+  final background = isDark ? const Color(0xFF0B1220) : const Color(0xFFE8EEF8);
   final surfaceSoft = isDark
       ? const Color(0xFF182235)
-      : const Color(0xFFF8F8FA);
-  final border = isDark ? const Color(0xFF2B3952) : const Color(0xFFD1D1D6);
+      : const Color(0xFFF4F7FD);
+  final border = isDark ? const Color(0xFF3A4B6E) : const Color(0xFFB6C2D9);
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,

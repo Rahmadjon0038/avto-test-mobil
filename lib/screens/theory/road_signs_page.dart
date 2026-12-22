@@ -587,7 +587,7 @@ class _SignQuizState extends State<_SignQuiz> {
           const SizedBox(width: 10),
           Expanded(child: LinearProgressIndicator(minHeight: 5, value: _index / questions.length)),
           const SizedBox(width: 10),
-          Text('✓ $correctSoFar', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF22C55E))),
+          Text('✓ $correctSoFar', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
           IconButton(
             tooltip: tr('roadSigns.quizExit'),
             visualDensity: VisualDensity.compact,

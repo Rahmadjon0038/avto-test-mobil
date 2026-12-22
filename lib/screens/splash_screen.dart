@@ -14,7 +14,7 @@ class SplashScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFFDFDFD), Color(0xFFF2F2F7)],
+            colors: [Color(0xFFFDFDFD), Color(0xFFE8EEF8)],
           ),
         ),
         child: Center(

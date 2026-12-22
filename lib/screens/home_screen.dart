@@ -109,7 +109,7 @@ class HomeScreen extends StatelessWidget {
                         width: 42,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: themeMode == ThemeMode.dark ? const Color(0xFFF59E0B) : AppColors.violet,
+                          color: themeMode == ThemeMode.dark ? const Color(0xFFD97706) : AppColors.violet,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: InkWell(
@@ -287,7 +287,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     _SectionCard(
                       icon: Icons.description_rounded,
-                      iconColor: const Color(0xFF4C8DFF),
+                      iconColor: const Color(0xFF1D4ED8),
                       title: strings.t('topics'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -301,7 +301,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.receipt_long_rounded,
-                      iconColor: const Color(0xFF34C759),
+                      iconColor: const Color(0xFF16A34A),
                       title: strings.t('tickets'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -315,7 +315,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.local_fire_department_rounded,
-                      iconColor: const Color(0xFFFF6B35),
+                      iconColor: const Color(0xFFEA580C),
                       title: strings.t('marathon'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -329,7 +329,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.tune_rounded,
-                      iconColor: const Color(0xFF8E6BFF),
+                      iconColor: const Color(0xFF7C3AED),
                       title: strings.t('custom_tests'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -343,7 +343,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.close_rounded,
-                      iconColor: const Color(0xFFEE5A73),
+                      iconColor: const Color(0xFFDC2626),
                       title: strings.t('mistakes'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -357,7 +357,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.menu_book_rounded,
-                      iconColor: const Color(0xFFF5A623),
+                      iconColor: const Color(0xFFD97706),
                       title: strings.t('answers'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -371,7 +371,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _SectionCard(
                       icon: Icons.check_circle_rounded,
-                      iconColor: const Color(0xFF2BBE8A),
+                      iconColor: const Color(0xFF059669),
                       title: strings.t('exam'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -874,8 +874,8 @@ class _OfflineStatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = AppColors.isDarkMode;
     final borderColor = ready
-        ? const Color(0xFF22C55E).withValues(alpha: isDark ? 0.35 : 0.25)
-        : const Color(0xFF2F80ED).withValues(alpha: isDark ? 0.35 : 0.25);
+        ? const Color(0xFF16A34A).withValues(alpha: isDark ? 0.35 : 0.25)
+        : const Color(0xFF1D4ED8).withValues(alpha: isDark ? 0.35 : 0.25);
     final background = ready
         ? const LinearGradient(
             colors: [Color(0xFF0F2A22), Color(0xFF102C1E)],
@@ -904,8 +904,8 @@ class _OfflineStatusBanner extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               color: ready
-                  ? const Color(0xFF22C55E).withValues(alpha: 0.16)
-                  : const Color(0xFF2F80ED).withValues(alpha: 0.16),
+                  ? const Color(0xFF16A34A).withValues(alpha: 0.16)
+                  : const Color(0xFF1D4ED8).withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
@@ -1040,11 +1040,11 @@ class _TheorySection extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            tile(Icons.menu_book_rounded, const Color(0xFF10B981), 'home.rulesTitle', const RulesPage()),
+            tile(Icons.menu_book_rounded, const Color(0xFF059669), 'home.rulesTitle', const RulesPage()),
             const SizedBox(width: 8),
             tile(
               Icons.signpost_rounded,
-              const Color(0xFFF43F5E),
+              const Color(0xFFE11D48),
               'home.roadSignsTitle',
               RoadSignsPage(session: session, onSessionUpdated: onSessionUpdated),
             ),
@@ -1053,15 +1053,15 @@ class _TheorySection extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            tile(Icons.balance_rounded, const Color(0xFF8B5CF6), 'home.finesTitle', const FinesPage()),
+            tile(Icons.balance_rounded, const Color(0xFF7C3AED), 'home.finesTitle', const FinesPage()),
             const SizedBox(width: 8),
-            tile(Icons.bolt_rounded, const Color(0xFFF59E0B), 'home.cheatsTitle', const CheatsheetsPage()),
+            tile(Icons.bolt_rounded, const Color(0xFFD97706), 'home.cheatsTitle', const CheatsheetsPage()),
           ],
         ),
         const SizedBox(height: 8),
         _SectionCard(
           icon: Icons.location_on_rounded,
-          iconColor: const Color(0xFF0EA5E9),
+          iconColor: const Color(0xFF0284C7),
           title: tr('home.centersTitle'),
           onTap: () => open(const CentersPage()),
         ),

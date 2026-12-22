@@ -4,20 +4,20 @@ import '../../core/app_colors.dart';
 import 'theory_common.dart';
 
 const Map<String, (IconData, Color)> _categoryStyle = <String, (IconData, Color)>{
-  'speed': (Icons.speed_rounded, Color(0xFFF97316)),
+  'speed': (Icons.speed_rounded, Color(0xFFEA580C)),
   'signals': (Icons.traffic_rounded, Color(0xFFCA8A04)),
-  'manoeuvre': (Icons.alt_route_rounded, Color(0xFF8B5CF6)),
-  'parking': (Icons.local_parking_rounded, Color(0xFF3B82F6)),
+  'manoeuvre': (Icons.alt_route_rounded, Color(0xFF7C3AED)),
+  'parking': (Icons.local_parking_rounded, Color(0xFF2563EB)),
   'safety': (Icons.smartphone_rounded, Color(0xFF0891B2)),
-  'alcohol': (Icons.wine_bar_rounded, Color(0xFFF43F5E)),
-  'docs': (Icons.description_rounded, Color(0xFF10B981)),
-  'vehicle': (Icons.directions_car_rounded, Color(0xFF0EA5E9)),
+  'alcohol': (Icons.wine_bar_rounded, Color(0xFFE11D48)),
+  'docs': (Icons.description_rounded, Color(0xFF059669)),
+  'vehicle': (Icons.directions_car_rounded, Color(0xFF0284C7)),
   'cargo': (Icons.local_shipping_rounded, Color(0xFFEA580C)),
-  'accident': (Icons.car_crash_rounded, Color(0xFFEF4444)),
+  'accident': (Icons.car_crash_rounded, Color(0xFFDC2626)),
   'pedestrians': (Icons.pedal_bike_rounded, Color(0xFF16A34A)),
 };
 
-(IconData, Color) _styleOf(String key) => _categoryStyle[key] ?? (Icons.gavel_rounded, const Color(0xFF3B82F6));
+(IconData, Color) _styleOf(String key) => _categoryStyle[key] ?? (Icons.gavel_rounded, const Color(0xFF2563EB));
 
 String _money(num value) {
   final digits = value.round().toString();

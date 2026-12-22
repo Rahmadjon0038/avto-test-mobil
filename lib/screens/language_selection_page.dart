@@ -6,8 +6,8 @@ import '../widgets/sheet_insets.dart';
 const _lsBackground = Color(0xFFF7F9FF);
 const _lsSurface = Color(0xFFFFFFFF);
 const _lsBorder = Color(0xFFBFD4FF);
-const _lsText = Color(0xFF1C1C1E);
-const _lsTextMuted = Color(0xFF636366);
+const _lsText = Color(0xFF0B1220);
+const _lsTextMuted = Color(0xFF334155);
 const _lsTextSoft = Color(0xFF8C8C93);
 
 class LanguageSelectionPage extends StatelessWidget {
@@ -178,7 +178,7 @@ class _LanguageCard extends StatelessWidget {
                   color: _lsBackground,
                   borderRadius: BorderRadius.circular(compact ? 16 : 18),
                 ),
-                child: Icon(icon, color: const Color(0xFF2F80ED), size: compact ? 24 : 28),
+                child: Icon(icon, color: const Color(0xFF1D4ED8), size: compact ? 24 : 28),
               ),
               SizedBox(width: compact ? 12 : 14),
               Expanded(

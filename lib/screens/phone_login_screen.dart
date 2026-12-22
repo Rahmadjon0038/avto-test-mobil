@@ -45,11 +45,11 @@ class PhoneLoginScreen extends StatefulWidget {
 
 class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     with WidgetsBindingObserver {
-  static const _primary = Color(0xFF007AFF);
+  static const _primary = Color(0xFF1D4ED8);
   static const _telegramBlue = Color(0xFF229ED9);
-  static const _text = Color(0xFF1C1C1E);
-  static const _muted = Color(0xFF636366);
-  static const _border = Color(0xFFD1D1D6);
+  static const _text = Color(0xFF0B1220);
+  static const _muted = Color(0xFF334155);
+  static const _border = Color(0xFFB6C2D9);
   static const _danger = Color(0xFFD92D20);
 
   final TextEditingController _phoneController = TextEditingController();
@@ -423,7 +423,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       onPressed: _openLanguageSheet,
                       icon: const Icon(
                         Icons.language_rounded,
-                        color: Color(0xFF2F80ED),
+                        color: Color(0xFF1D4ED8),
                       ),
                     ),
                     if (widget.onClose != null)

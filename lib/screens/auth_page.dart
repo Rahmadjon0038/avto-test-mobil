@@ -14,8 +14,8 @@ enum AuthMode { login, register }
 
 const _authBackground = Colors.white;
 const _authSurface = Colors.white;
-const _authSurfaceTint = Color(0xFFEAF2FF);
-const _authPrimary = Color(0xFF007AFF);
+const _authSurfaceTint = Color(0xFFDBE7FF);
+const _authPrimary = Color(0xFF1D4ED8);
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key, required this.initialMode});

@@ -194,7 +194,7 @@ class _RulesPageState extends State<RulesPage> {
           minHeight: 5,
           value: sections.isEmpty ? 0 : done / sections.length,
           backgroundColor: AppColors.surface,
-          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF059669)),
         ),
       ),
       const SizedBox(height: 4),

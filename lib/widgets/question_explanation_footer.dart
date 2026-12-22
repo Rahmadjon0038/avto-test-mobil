@@ -44,9 +44,9 @@ class QuestionExplanationFooter extends StatelessWidget {
     this.onRestart,
     this.finishLabel = 'Yakunlash',
     this.finishIcon = Icons.check_rounded,
-    this.finishColor = const Color(0xFF2F6DFF),
+    this.finishColor,
     this.finishForegroundColor = Colors.white,
-    this.restartColor = const Color(0xFFEF4444),
+    this.restartColor = const Color(0xFFDC2626),
     this.restartForegroundColor = Colors.white,
   });
 
@@ -61,7 +61,7 @@ class QuestionExplanationFooter extends StatelessWidget {
   final VoidCallback? onRestart;
   final String finishLabel;
   final IconData finishIcon;
-  final Color finishColor;
+  final Color? finishColor;
   final Color finishForegroundColor;
   final Color restartColor;
   final Color restartForegroundColor;
@@ -129,7 +129,7 @@ class QuestionExplanationFooter extends StatelessWidget {
                     child: Text(effectiveFinishLabel, maxLines: 1),
                   ),
                   style: FilledButton.styleFrom(
-                    backgroundColor: finishColor,
+                    backgroundColor: finishColor ?? AppColors.primary,
                     foregroundColor: finishForegroundColor,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -172,7 +172,12 @@ class _ActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final backgroundColor = isAudio ? AppColors.violet : AppColors.primary;
+    // O'chiq tugma xira (yarim shaffof) emas, aniq kulrang ko'rinadi.
+    final backgroundColor = !enabled
+        ? (AppColors.isDarkMode ? const Color(0xFF475569) : const Color(0xFF94A3B8))
+        : isAudio
+        ? AppColors.violet
+        : AppColors.primary;
     final borderColor = backgroundColor;
     final iconColor = Colors.white;
     final textColor = Colors.white;
@@ -182,9 +187,6 @@ class _ActionChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(15),
-          child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 180),
-          opacity: enabled ? 1 : 0.42,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
             constraints: const BoxConstraints(minHeight: 42),
@@ -216,7 +218,6 @@ class _ActionChip extends StatelessWidget {
               ],
             ),
           ),
-        ),
       ),
     );
   }

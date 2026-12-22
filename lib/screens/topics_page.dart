@@ -393,7 +393,7 @@ class _TopicCard extends StatelessWidget {
                             minHeight: 4,
                             backgroundColor: AppColors.surfaceTint,
                             valueColor: const AlwaysStoppedAnimation<Color>(
-                              Color(0xFFFF4D4F),
+                              Color(0xFFDC2626),
                             ),
                           ),
                         ),

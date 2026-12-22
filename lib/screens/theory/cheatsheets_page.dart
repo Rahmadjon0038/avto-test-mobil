@@ -22,15 +22,15 @@ const Map<String, IconData> _sheetIcons = <String, IconData>{
 };
 
 const Map<String, Color> _toneColors = <String, Color>{
-  'red': Color(0xFFF43F5E),
-  'blue': Color(0xFF3B82F6),
-  'orange': Color(0xFFF97316),
-  'purple': Color(0xFF8B5CF6),
-  'green': Color(0xFF10B981),
+  'red': Color(0xFFE11D48),
+  'blue': Color(0xFF2563EB),
+  'orange': Color(0xFFEA580C),
+  'purple': Color(0xFF7C3AED),
+  'green': Color(0xFF059669),
   'yellow': Color(0xFFCA8A04),
 };
 
-Color _tone(Map<String, dynamic> sheet) => _toneColors[sheet['tone']] ?? const Color(0xFF3B82F6);
+Color _tone(Map<String, dynamic> sheet) => _toneColors[sheet['tone']] ?? const Color(0xFF2563EB);
 
 List<Map<String, dynamic>> _rowsOf(Map<String, dynamic> sheet) =>
     [for (final group in maps(sheet['groups'])) ...maps(group['rows'])];
