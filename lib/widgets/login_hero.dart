@@ -26,14 +26,7 @@ class LoginHero extends StatelessWidget {
                   width: 220,
                   height: 220,
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-                      ),
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: BoxDecoration(color: Color(0xFFE3EBFF), shape: BoxShape.circle),
                   ),
                 ),
                 Positioned(
