@@ -33,15 +33,15 @@ class TelegramLoginConfig {
     this.codeEnabled = false,
     this.loginEnabled = false,
     this.botEnabled = false,
-    this.passwordResetUrl,
+    this.passwordResetEnabled = false,
   });
 
   final bool codeEnabled;
   final bool loginEnabled;
   final bool botEnabled;
 
-  /// Parolni bot orqali tiklash havolasi. Eski serverda yo'q.
-  final String? passwordResetUrl;
+  /// Parolni bot orqali tiklash mumkinmi. Eski serverda yo'q.
+  final bool passwordResetEnabled;
 
   /// "Telegram orqali kirish" tugmasi: avval (bepul) bot, bo'lmasa Telegram OIDC.
   bool get telegramButton => botEnabled || loginEnabled;
@@ -54,7 +54,7 @@ class TelegramLoginConfig {
     'codeEnabled': codeEnabled,
     'loginEnabled': loginEnabled,
     'botEnabled': botEnabled,
-    'passwordResetUrl': passwordResetUrl,
+    'passwordResetEnabled': passwordResetEnabled,
   };
 
   factory TelegramLoginConfig.fromJson(Map<String, dynamic> json) =>
@@ -62,7 +62,7 @@ class TelegramLoginConfig {
         codeEnabled: json['codeEnabled'] == true,
         loginEnabled: json['loginEnabled'] == true,
         botEnabled: json['botEnabled'] == true,
-        passwordResetUrl: json['passwordResetUrl'] as String?,
+        passwordResetEnabled: json['passwordResetEnabled'] == true,
       );
 }
 
@@ -363,6 +363,55 @@ class ApiClient {
     );
     final body = _telegramBody(response, 'Tekshirib bo‘lmadi');
     if (body['status'] == 'pending') return null;
+    return _sessionFromAuthResponse(response, body);
+  }
+
+  /// Parolni bot orqali tiklash so'rovini ochadi.
+  static Future<TelegramLoginStart> passwordResetStart() async {
+    final response = await _client
+        .post(
+          Uri.parse('$apiBaseUrl/api/auth/password-reset/telegram/start'),
+          headers: _jsonHeaders(),
+          body: '{}',
+        )
+        .timeout(_authTimeout);
+    final body = _telegramBody(response, 'Parolni tiklab bo‘lmadi');
+    final state = body['state']?.toString() ?? '';
+    final authUrl = body['authUrl']?.toString() ?? '';
+    if (state.isEmpty || authUrl.isEmpty) {
+      throw Exception('Noto‘g‘ri javob keldi');
+    }
+    return TelegramLoginStart(state: state, authUrl: authUrl, viaBot: true);
+  }
+
+  /// Raqam botda hali tasdiqlanmagan bo'lsa null, tasdiqlangan bo'lsa o'sha raqam.
+  static Future<String?> passwordResetStatus(String state) async {
+    final response = await _client
+        .get(
+          Uri.parse(
+            '$apiBaseUrl/api/auth/password-reset/telegram/status',
+          ).replace(queryParameters: {'state': state}),
+          headers: _jsonHeaders(),
+        )
+        .timeout(_authTimeout);
+    final body = _telegramBody(response, 'Tekshirib bo‘lmadi');
+    if (body['status'] != 'verified') return null;
+    return body['phone']?.toString() ?? '';
+  }
+
+  /// Yangi parolni qo'yadi va darhol kiradi.
+  static Future<AuthSession> passwordResetComplete({
+    required String state,
+    required String password,
+  }) async {
+    final response = await _client
+        .post(
+          Uri.parse('$apiBaseUrl/api/auth/password-reset/telegram/complete'),
+          headers: _jsonHeaders(),
+          body: jsonEncode({'state': state, 'newPassword': password}),
+        )
+        .timeout(_authTimeout);
+    final body = _telegramBody(response, 'Parol saqlanmadi');
     return _sessionFromAuthResponse(response, body);
   }
 

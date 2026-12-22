@@ -13,11 +13,10 @@ import '../l10n/app_strings.dart';
 import '../models/auth_session.dart';
 import '../utils/uz_phone.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/password_reset_sheet.dart';
 import '../widgets/top_bar.dart';
 
 const _authBackground = Colors.white;
-const _authSurfaceTint = Color(0xFFDBE7FF);
-const _authPrimary = Color(0xFF1D4ED8);
 
 /// Telefon va parol bilan bitta forma: raqam ro'yxatda bo'lsa kiradi,
 /// bo'lmasa ismini so'rab hisob ochadi. Alohida "ro'yxatdan o'tish" yo'q.
@@ -183,15 +182,6 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Future<void> _openExternal(BuildContext sheetContext, Uri url) async {
-    final strings = AppStrings.of(context);
-    final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!opened && mounted && sheetContext.mounted) {
-      Navigator.of(sheetContext).pop();
-      setState(() => _error = strings.t('telegram_not_opened'));
-    }
-  }
-
   /// Bot parol tiklay olmaydigan holat (boshqa raqam, eski server): adminga yozish.
   Uri _adminUrl() {
     final phoneDigits = normalizeUzPhoneDigits(_phoneController.text);
@@ -204,124 +194,16 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _openForgotPasswordSheet() async {
     final strings = AppStrings.of(context);
     FocusScope.of(context).unfocus();
-    await showAppSheet<void>(
+    final session = await showAppSheet<AuthSession>(
       context: context,
-      builder: (sheetContext) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: _authSurfaceTint,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(Icons.lock_reset_rounded, color: _authPrimary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  strings.t('password_reset_title'),
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.text,
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FutureBuilder<TelegramLoginConfig>(
-            future: _telegramConfig,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const SizedBox(
-                  height: 120,
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              final botUrl = snapshot.data?.passwordResetUrl;
-              final textStyle = TextStyle(
-                fontSize: 15,
-                height: 1.45,
-                color: AppColors.text,
-              );
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (botUrl == null)
-                    Text(strings.t('password_reset_help'), style: textStyle)
-                  else ...[
-                    Text(strings.t('password_reset_bot_help'), style: textStyle),
-                    const SizedBox(height: 8),
-                    for (var step = 1; step <= 3; step++)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 22,
-                              child: Text('$step.', style: textStyle),
-                            ),
-                            Expanded(
-                              child: Text(
-                                strings.t('password_reset_step$step'),
-                                style: textStyle,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    height: 54,
-                    child: FilledButton.icon(
-                      onPressed: () => _openExternal(
-                        sheetContext,
-                        botUrl == null ? _adminUrl() : Uri.parse(botUrl),
-                      ),
-                      icon: const Icon(Icons.send_rounded),
-                      label: Text(
-                        strings.t(
-                          botUrl == null ? 'write_admin' : 'password_reset_bot_button',
-                        ),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF229ED9),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (botUrl != null) ...[
-                    const SizedBox(height: 4),
-                    TextButton(
-                      onPressed: () => _openExternal(sheetContext, _adminUrl()),
-                      child: Text(
-                        strings.t('password_reset_other_number'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ],
-      ),
+      builder: (_) =>
+          PasswordResetSheet(config: _telegramConfig, adminUrl: _adminUrl()),
     );
+    if (session == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(strings.t('password_reset_done'))),
+    );
+    Navigator.of(context).pop(session);
   }
 
   @override
