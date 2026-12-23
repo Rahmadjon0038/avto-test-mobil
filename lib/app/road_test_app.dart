@@ -488,6 +488,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
     final rootContext = _navigatorKey.currentContext;
     if (rootContext == null) return;
     final messenger = ScaffoldMessenger.maybeOf(rootContext);
+    final changedMessage = AppStrings.of(rootContext).t('password_changed');
 
     final changed = await showAppSheet<bool>(
       context: rootContext,
@@ -507,7 +508,7 @@ class _TopshirdiAppState extends State<TopshirdiApp>
         setState(() => _session = updated);
       }
       messenger?.showSnackBar(
-        const SnackBar(content: Text('Parol muvaffaqiyatli almashtirildi')),
+        SnackBar(content: Text(changedMessage)),
       );
     }
   }
@@ -652,7 +653,7 @@ class _OfflineScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Internetga ulanish talab qilinadi',
+                  AppStrings.of(context).t('internet_required'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 22,
@@ -662,7 +663,7 @@ class _OfflineScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Ilovadan foydalanish uchun mobil internet yoki Wi-Fi yoqing va qayta urinib ko‘ring.',
+                  AppStrings.of(context).t('offline_hint'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
@@ -676,7 +677,7 @@ class _OfflineScreen extends StatelessWidget {
                   height: 50,
                   child: FilledButton(
                     onPressed: () => onRetry(),
-                    child: Text('Qayta urinish'),
+                    child: Text(AppStrings.of(context).t('retry')),
                   ),
                 ),
               ],

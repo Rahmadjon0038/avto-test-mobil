@@ -159,6 +159,7 @@ class HomeScreen extends StatelessWidget {
                             Icons.person_outline_rounded,
                             size: 22,
                             color: Colors.white,
+                            semanticLabel: AppStrings.of(context).t('profile'),
                           ),
                         ),
                       ),
@@ -209,7 +210,7 @@ class HomeScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 13.5,
                                 height: 1.45,
-                                color: Colors.white70,
+                                color: Colors.white,
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -989,6 +990,36 @@ class _MiniCountChip extends StatelessWidget {
 }
 
 /// Saytdagi "Nazariya" bo'limlari va imtihon markazlari.
+/// Ikki ustunli tugma nomi: eng uzun so'z sig'masa shrift kichrayadi (so'z o'rtasidan bo'linmaydi).
+class _TileTitle extends StatelessWidget {
+  const _TileTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style.merge(
+      TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.text),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        var widest = 0.0;
+        for (final word in text.split(' ')) {
+          final painter = TextPainter(
+            text: TextSpan(text: word, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          if (painter.width > widest) widest = painter.width;
+          painter.dispose();
+        }
+        final fit = widest > box.maxWidth ? box.maxWidth / widest * 0.97 : 1.0;
+        return Text(text, maxLines: 2, style: style.copyWith(fontSize: 13 * fit));
+      },
+    );
+  }
+}
+
 class _TheorySection extends StatelessWidget {
   const _TheorySection({required this.session, required this.onSessionUpdated});
 
@@ -1022,13 +1053,7 @@ class _TheorySection extends StatelessWidget {
                   child: Icon(icon, color: Colors.white, size: 21),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr(key),
-                    maxLines: 2,
-                    style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.text),
-                  ),
-                ),
+                Expanded(child: _TileTitle(tr(key))),
               ],
             ),
           ),

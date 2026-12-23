@@ -587,7 +587,7 @@ class _SignQuizState extends State<_SignQuiz> {
         children: [
           Text('${_index + 1} / ${questions.length}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.text)),
           const SizedBox(width: 10),
-          Expanded(child: LinearProgressIndicator(minHeight: 5, value: _index / questions.length)),
+          Expanded(child: LinearProgressIndicator(minHeight: 5, value: _index / questions.length, backgroundColor: AppColors.surfaceTint)),
           const SizedBox(width: 10),
           Text('✓ $correctSoFar', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
           IconButton(

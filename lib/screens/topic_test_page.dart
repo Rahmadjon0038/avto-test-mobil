@@ -178,10 +178,9 @@ class _TopicTestPageState extends State<TopicTestPage> with OptionShuffle<TopicT
 
                 if (snapshot.hasError) {
                   return _EmptyState(
-                    title: 'Bu bo‘limda testlar mavjud emas',
-                    subtitle:
-                        'Keyinroq qayta tekshirib ko‘ring yoki orqaga qayting.',
-                    buttonText: 'Ortga qaytish',
+                    title: AppStrings.of(context).t('empty_topic_title'),
+                    subtitle: AppStrings.of(context).t('empty_topic_retry'),
+                    buttonText: AppStrings.of(context).t('back'),
                     onPressed: () => Navigator.of(context).pop(),
                   );
                 }
@@ -189,10 +188,9 @@ class _TopicTestPageState extends State<TopicTestPage> with OptionShuffle<TopicT
                 final questions = snapshot.data ?? const <TopicQuestion>[];
                 if (questions.isEmpty) {
                   return _EmptyState(
-                    title: 'Bu bo‘limda testlar mavjud emas',
-                    subtitle:
-                        'Hozircha ushbu mavzu uchun savollar qo‘shilmagan.',
-                    buttonText: 'Ortga qaytish',
+                    title: AppStrings.of(context).t('empty_topic_title'),
+                    subtitle: AppStrings.of(context).t('empty_topic_subtitle'),
+                    buttonText: AppStrings.of(context).t('back'),
                     onPressed: () => Navigator.of(context).pop(),
                   );
                 }
@@ -242,7 +240,7 @@ class _TopicTestPageState extends State<TopicTestPage> with OptionShuffle<TopicT
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${_currentIndex + 1}/${questions.length} savol',
+                                '${_currentIndex + 1}/${questions.length} ${AppStrings.of(context).t('question_suffix')}',
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: AppColors.textMuted,

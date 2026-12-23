@@ -29,6 +29,7 @@ class AuthPage extends StatefulWidget {
 
 class _AuthPageState extends State<AuthPage> {
   final _formKey = GlobalKey<FormState>();
+  bool _submitted = false;
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
@@ -55,7 +56,10 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _submit() async {
     final strings = AppStrings.of(context);
-    if (_loading || !(_formKey.currentState?.validate() ?? false)) return;
+    if (_loading) return;
+    // Bir marta yuborilgach xatolar yozish davomida yangilanadi.
+    setState(() => _submitted = true);
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     final phoneDigits = normalizeUzPhoneDigits(_phoneController.text);
     final phone = '+998$phoneDigits';
@@ -255,6 +259,7 @@ class _AuthPageState extends State<AuthPage> {
                       const SizedBox(height: 22),
                       Form(
                         key: _formKey,
+                        autovalidateMode: _submitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

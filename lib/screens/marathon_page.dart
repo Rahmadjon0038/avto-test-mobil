@@ -542,7 +542,7 @@ class _MarathonPageState extends State<MarathonPage> with OptionShuffle<Marathon
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  'Sessiya tugadi',
+                                  AppStrings.of(context).t('session_expired_title'),
                                   style: TextStyle(
                                     color: AppColors.text,
                                     fontSize: 18,
@@ -551,7 +551,7 @@ class _MarathonPageState extends State<MarathonPage> with OptionShuffle<Marathon
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Qayta kirish kerak.',
+                                  AppStrings.of(context).t('session_expired_message'),
                                   style: TextStyle(
                                     color: AppColors.text.withValues(
                                       alpha: 0.7,
@@ -845,10 +845,10 @@ class _MarathonPageState extends State<MarathonPage> with OptionShuffle<Marathon
   Future<void> _showLockedRestartModal() {
     return showTestLockedRestartSheet(
       context: context,
-      title: 'Test tugadi',
-      message: 'Bu test yakunlangan. Davom etish uchun uni qayta boshlang.',
+      title: AppStrings.of(context).t('test_over_title'),
+      message: AppStrings.of(context).t('test_over_message'),
       onRestart: _restartMarathon,
-      restartLabel: 'Qayta boshlash',
+      restartLabel: AppStrings.of(context).t('restart'),
     );
   }
 }

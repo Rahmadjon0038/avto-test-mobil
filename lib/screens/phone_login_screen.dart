@@ -420,7 +420,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
               _buildModernHeader(strings),
               const SizedBox(height: 28),
               Text(
-                strings.t('tg_title'),
+                strings.t(telegramAvailable ? 'tg_title' : 'tg_title_login'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 26,

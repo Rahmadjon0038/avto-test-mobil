@@ -250,10 +250,9 @@ class _TicketTestPageState extends State<TicketTestPage> with OptionShuffle<Tick
 
                 if (snapshot.hasError) {
                   return _EmptyState(
-                    title: 'Bu biletda testlar mavjud emas',
-                    subtitle:
-                        'Hozircha ushbu bilet uchun savollar qo‘shilmagan.',
-                    buttonText: 'Ortga qaytish',
+                    title: AppStrings.of(context).t('empty_ticket_title'),
+                    subtitle: AppStrings.of(context).t('empty_ticket_subtitle'),
+                    buttonText: AppStrings.of(context).t('back'),
                     onPressed: () => Navigator.of(context).pop(),
                   );
                 }
@@ -261,10 +260,9 @@ class _TicketTestPageState extends State<TicketTestPage> with OptionShuffle<Tick
                 final questions = snapshot.data ?? const <TopicQuestion>[];
                 if (questions.isEmpty) {
                   return _EmptyState(
-                    title: 'Bu biletda testlar mavjud emas',
-                    subtitle:
-                        'Hozircha ushbu bilet uchun savollar qo‘shilmagan.',
-                    buttonText: 'Ortga qaytish',
+                    title: AppStrings.of(context).t('empty_ticket_title'),
+                    subtitle: AppStrings.of(context).t('empty_ticket_subtitle'),
+                    buttonText: AppStrings.of(context).t('back'),
                     onPressed: () => Navigator.of(context).pop(),
                   );
                 }
@@ -313,7 +311,7 @@ class _TicketTestPageState extends State<TicketTestPage> with OptionShuffle<Tick
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${_currentIndex + 1}/${questions.length} savol',
+                                '${_currentIndex + 1}/${questions.length} ${AppStrings.of(context).t('question_suffix')}',
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: AppColors.textMuted,
@@ -647,10 +645,10 @@ class _TicketTestPageState extends State<TicketTestPage> with OptionShuffle<Tick
   Future<void> _showLockedRestartModal() {
     return showTestLockedRestartSheet(
       context: context,
-      title: 'Test tugadi',
-      message: 'Bu test yakunlangan. Davom etish uchun uni qayta boshlang.',
+      title: AppStrings.of(context).t('test_over_title'),
+      message: AppStrings.of(context).t('test_over_message'),
       onRestart: () async => _restartTest(),
-      restartLabel: 'Qayta boshlash',
+      restartLabel: AppStrings.of(context).t('restart'),
     );
   }
 

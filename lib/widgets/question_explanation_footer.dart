@@ -183,35 +183,45 @@ class QuestionExplanationButtons extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.text,
           side: BorderSide(color: AppColors.border),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           minimumSize: const Size(0, 36),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
         icon: Icon(icon, size: 17, color: AppColors.primary),
-        label: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+        // Tor ekranda ham bir qatorda qolsin: sig'masa yozuv kichrayadi.
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+        ),
       );
     }
 
+    final buttons = <Widget>[
+      if (hasText)
+        button(
+          Icons.description_outlined,
+          strings.t('text_explanation'),
+          () => showQuestionTextExplanationSheet(context: context, explanation: explanation),
+        ),
+      if (hasAudio)
+        button(
+          Icons.volume_up_rounded,
+          strings.t('audio_explanation'),
+          () => showQuestionAudioExplanationSheet(context: context, audioUrl: audioUrl),
+        ),
+    ];
+
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          if (hasText)
-            button(
-              Icons.description_outlined,
-              strings.t('text_explanation'),
-              () => showQuestionTextExplanationSheet(context: context, explanation: explanation),
+      child: buttons.length == 1
+          ? Align(alignment: Alignment.centerLeft, child: buttons.single)
+          : Row(
+              children: [
+                Expanded(child: buttons.first),
+                const SizedBox(width: 8),
+                Expanded(child: buttons.last),
+              ],
             ),
-          if (hasAudio)
-            button(
-              Icons.volume_up_rounded,
-              strings.t('audio_explanation'),
-              () => showQuestionAudioExplanationSheet(context: context, audioUrl: audioUrl),
-            ),
-        ],
-      ),
     );
   }
 }
