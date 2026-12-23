@@ -62,12 +62,6 @@ android {
             isShrinkResources = false
         }
     }
-
-    packaging {
-        jniLibs {
-            keepDebugSymbols += setOf("**/*.so")
-        }
-    }
 }
 
 flutter {
