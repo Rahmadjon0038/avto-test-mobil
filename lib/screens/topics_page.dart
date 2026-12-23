@@ -9,7 +9,6 @@ import '../models/topic_summary.dart';
 import '../l10n/app_strings.dart';
 import '../services/api_client.dart';
 import '../utils/friendly_error_message.dart';
-import '../utils/async_pool.dart';
 import 'topic_test_page.dart';
 
 class TopicsPage extends StatefulWidget {
@@ -28,8 +27,7 @@ class _TopicsPageState extends State<TopicsPage> {
   late String _accessToken;
   String? _languageCode;
   final ScrollController _scrollController = ScrollController();
-  final Map<String, TopicProgressSummary> _progressByTopicId = {};
-  bool _progressHydrationQueued = false;
+  List<TopicSummary>? _freshTopics;
 
   @override
   void initState() {
@@ -37,7 +35,7 @@ class _TopicsPageState extends State<TopicsPage> {
     _activeSession = widget.session;
     _accessToken = _activeSession.accessToken;
     _languageCode = AppLanguageStore.currentCode;
-    _topicsFuture = _loadTopics();
+    _reload();
   }
 
   @override
@@ -52,16 +50,26 @@ class _TopicsPageState extends State<TopicsPage> {
     final currentLanguage = AppLanguageScope.of(context).languageCode;
     if (_languageCode == currentLanguage) return;
     _languageCode = currentLanguage;
-    setState(() {
-      _topicsFuture = _loadTopics();
-      _progressByTopicId.clear();
-      _progressHydrationQueued = false;
-    });
+    setState(_reload);
   }
 
-  Future<List<TopicSummary>> _loadTopics() async {
+  // Ro'yxat keshdan darrov chiqadi, natijalar esa serverdan yangilanadi: keshdagi
+  // son oxirgi testdan oldingi bo'lishi mumkin.
+  void _reload() {
+    final cached = _loadTopics();
+    _topicsFuture = cached;
+    _freshTopics = null;
+    cached.then((_) async {
+      if (!mounted) return;
+      final topics = await _loadTopics(fresh: true);
+      if (!mounted || _topicsFuture != cached) return;
+      setState(() => _freshTopics = topics);
+    }).ignore();
+  }
+
+  Future<List<TopicSummary>> _loadTopics({bool fresh = false}) async {
     try {
-      return await ApiClient.topics(_accessToken);
+      return await ApiClient.topics(_accessToken, fresh: fresh);
     } on ApiException catch (error) {
       final refreshToken = _activeSession.refreshToken;
       if (error.statusCode != 401 ||
@@ -78,59 +86,7 @@ class _TopicsPageState extends State<TopicsPage> {
         _accessToken = active.accessToken;
       });
       widget.onSessionUpdated?.call(active);
-      return await ApiClient.topics(active.accessToken);
-    }
-  }
-
-  Future<void> _hydrateProgress(List<TopicSummary> topics) async {
-    if (_progressHydrationQueued) return;
-    _progressHydrationQueued = true;
-
-    final results = await mapConcurrent(topics, (topic) async {
-      try {
-        final progress = await _loadTopicProgress(topic.id);
-        return MapEntry<String, TopicProgressSummary?>(topic.id, progress);
-      } catch (_) {
-        return MapEntry<String, TopicProgressSummary?>(topic.id, null);
-      }
-    }, maxConcurrent: 4);
-
-    if (!mounted) return;
-    setState(() {
-      for (final entry in results) {
-        if (entry.value != null) {
-          _progressByTopicId[entry.key] = entry.value!;
-        }
-      }
-    });
-  }
-
-  Future<TopicProgressSummary?> _loadTopicProgress(String topicId) async {
-    try {
-      return await ApiClient.topicProgress(
-        accessToken: _accessToken,
-        topicId: topicId,
-      );
-    } on ApiException catch (error) {
-      final refreshToken = _activeSession.refreshToken;
-      if (error.statusCode != 401 ||
-          refreshToken == null ||
-          refreshToken.isEmpty) {
-        rethrow;
-      }
-
-      final refreshed = await ApiClient.refresh(refreshToken);
-      if (!mounted) return null;
-      final active = refreshed.copyWith(user: _activeSession.user);
-      setState(() {
-        _activeSession = active;
-        _accessToken = active.accessToken;
-      });
-      widget.onSessionUpdated?.call(active);
-      return await ApiClient.topicProgress(
-        accessToken: active.accessToken,
-        topicId: topicId,
-      );
+      return await ApiClient.topics(active.accessToken, fresh: fresh);
     }
   }
 
@@ -156,26 +112,13 @@ class _TopicsPageState extends State<TopicsPage> {
                     if (snapshot.hasError) {
                       return _TopicsError(
                         message: friendlyErrorMessage(context, snapshot.error),
-                        onRetry: () {
-                          setState(() {
-                            _topicsFuture = _loadTopics();
-                          });
-                        },
+                        onRetry: () => setState(_reload),
                       );
                     }
 
-                    final topics = snapshot.data ?? const <TopicSummary>[];
+                    final topics = _freshTopics ?? snapshot.data ?? const <TopicSummary>[];
                     if (topics.isEmpty) {
                       return const _TopicsEmpty();
-                    }
-
-                    if (!_progressHydrationQueued) {
-                      _progressHydrationQueued = true;
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted) {
-                          _hydrateProgress(topics);
-                        }
-                      });
                     }
 
                     return ListView.separated(
@@ -190,8 +133,7 @@ class _TopicsPageState extends State<TopicsPage> {
                         return _TopicCard(
                           topic: topic,
                           totalCount: topic.questionCount,
-                          progress:
-                              topic.progress ?? _progressByTopicId[topic.id],
+                          progress: topic.progress,
                           marked: topic.completed,
                           onTap: () async {
                             final shouldRefresh = await Navigator.of(context)
@@ -205,11 +147,7 @@ class _TopicsPageState extends State<TopicsPage> {
                                   ),
                                 );
                             if (shouldRefresh != false && mounted) {
-                              setState(() {
-                                _topicsFuture = _loadTopics();
-                                _progressByTopicId.clear();
-                                _progressHydrationQueued = false;
-                              });
+                              setState(_reload);
                             }
                           },
                         );

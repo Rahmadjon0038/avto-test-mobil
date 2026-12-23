@@ -143,6 +143,8 @@ class ApiClient {
     required String id,
     required String lang,
     required Future<List<Map<String, dynamic>>> Function() loadRemote,
+    // true bo'lsa keshdagisi emas, serverdagi yangi javob qaytadi.
+    bool fresh = false,
   }) async {
     final cached = await OfflineCacheStore.loadQuestions(
       kind: kind,
@@ -173,6 +175,7 @@ class ApiClient {
       return request;
     }
 
+    if (fresh) return refresh();
     if (cached != null) {
       unawaited(refresh().catchError((_) => cached));
       return cached;
@@ -547,12 +550,16 @@ class ApiClient {
     }
   }
 
-  static Future<List<TopicSummary>> topics(String accessToken) async {
+  static Future<List<TopicSummary>> topics(
+    String accessToken, {
+    bool fresh = false,
+  }) async {
     final lang = _langParam();
     final rawTopics = await _cachedContent(
       kind: 'topics',
       id: 'list',
       lang: lang,
+      fresh: fresh,
       loadRemote: () async {
         final response = await _client
             .get(
