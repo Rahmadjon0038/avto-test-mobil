@@ -265,19 +265,23 @@ class _TicketsHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
+        // Sarlavha bir qatorda qoladi: joy yetmasa biroz kichrayadi.
         Expanded(
-          child: Text(
-            strings.t('tickets'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w800, color: AppColors.text),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              strings.t('tickets'),
+              maxLines: 1,
+              style: TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w800, color: AppColors.text),
+            ),
           ),
         ),
         if (onClearAll != null)
           TextButton.icon(
             onPressed: onClearAll,
             icon: const Icon(Icons.delete_outline_rounded, size: 16),
-            label: Text(strings.t('clear_all'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            label: Text(strings.t('clear'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.danger,
               padding: const EdgeInsets.symmetric(horizontal: 6),
